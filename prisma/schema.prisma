@@ -1,0 +1,354 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum AccountProvider {
+  X
+  YOUTUBE
+  LINKEDIN
+  GITHUB
+  HUGGINGFACE
+}
+
+enum LightTier {
+  SELF_REPORTED
+  SEMI_VERIFIED
+  FULL_VERIFIED
+}
+
+enum ReviewStatus {
+  NONE
+  PENDING
+  APPROVED
+  FLAGGED
+}
+
+enum WorkStatus {
+  HIRING
+  OPEN_TO_GIGS
+  JOB_SEEKING
+  HIDDEN
+}
+
+enum PackageEcosystem {
+  NPM
+  PYPI
+}
+
+model User {
+  id            String   @id @default(cuid())
+  username      String   @unique
+  displayName   String
+  avatarUrl     String?
+  email         String?
+  role          UserRole @default(USER)
+  activityScore Int      @default(0)
+  currentStreak Int      @default(0)
+  activeDays30d Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  sessions            UserSession[]
+  connectedAccounts   ConnectedAccount[]
+  toolLights          ToolLightRecord[]
+  verificationCodes   VerificationCode[]
+  githubSnapshot      GithubSnapshot?
+  huggingFaceSnapshot HuggingFaceSnapshot?
+  dailyActivities     DailyActivity[]
+  selfProfile         SelfProfile?
+  visibilitySetting   VisibilitySetting?
+  packageSnapshots    PackageSnapshot[]
+  orcidSnapshots      OrcidWorkSnapshot[]
+
+  @@index([activityScore(sort: Desc)])
+}
+
+model UserSession {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  expiresAt DateTime
+  userAgent String?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ConnectedAccount {
+  id                    String          @id @default(cuid())
+  userId                String
+  provider              AccountProvider
+  providerAccountId     String
+  username              String?
+  displayName           String?
+  profileUrl            String?
+  avatarUrl             String?
+  encryptedAccessToken  String?
+  encryptedRefreshToken String?
+  tokenExpiresAt        DateTime?
+  scopes                String?
+  metricsJson           Json?
+  isPublic              Boolean         @default(true)
+  lastSyncedAt          DateTime?
+  lastSyncStatus        String          @default("OK")
+  lastSyncError         String?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, provider])
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model AiTool {
+  id                     String   @id @default(cuid())
+  slug                   String   @unique
+  name                   String
+  vendor                 String?
+  category               String   @default("AI Coding / Assistant")
+  iconKey                String
+  iconUrl                String?
+  officialUrl            String
+  description            String?
+  supportsMcp            Boolean  @default(true)
+  expectedClientPatterns String[]
+  mcpSetupGuideJson      Json
+  testedStatus           String   @default("SUPPORTED")
+  testedNote             String?
+  sortOrder              Int      @default(0)
+  isActive               Boolean  @default(true)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  toolLights        ToolLightRecord[]
+  verificationCodes VerificationCode[]
+
+  @@index([isActive, sortOrder])
+}
+
+model ToolLightRecord {
+  id                    String       @id @default(cuid())
+  userId                String
+  toolId                String
+  tier                  LightTier    @default(SELF_REPORTED)
+  isPublic              Boolean      @default(true)
+  firstLitAt            DateTime     @default(now())
+  lastVerifiedAt        DateTime?
+  clientName            String?
+  clientVersion         String?
+  matchedExpectedClient Boolean      @default(false)
+  needsReview           Boolean      @default(false)
+  reviewStatus          ReviewStatus @default(NONE)
+  reviewNote            String?
+  reviewedAt            DateTime?
+
+  // Phase 2 Reserved: Official OAuth & Paid Subscription Verification
+  officialVerifiedAt   DateTime?
+  officialAuthProvider String?
+  paidTierStatus       String?
+  paidVerifiedAt       DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tool AiTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, toolId])
+  @@index([toolId, tier])
+  @@index([needsReview, reviewStatus])
+}
+
+model VerificationCode {
+  id                    String    @id @default(cuid())
+  code                  String    @unique
+  userId                String
+  toolId                String
+  expiresAt             DateTime
+  usedAt                DateTime?
+  clientName            String?
+  clientVersion         String?
+  protocolVersion       String?
+  userAgent             String?
+  ipHash                String?
+  matchedExpectedClient Boolean?
+  needsReview           Boolean   @default(false)
+  createdAt             DateTime  @default(now())
+
+  user User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tool AiTool @relation(fields: [toolId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([expiresAt])
+}
+
+model GithubSnapshot {
+  id                        String   @id @default(cuid())
+  userId                    String   @unique
+  githubUsername            String
+  avatarUrl                 String?
+  profileUrl                String?
+  totalPublicRepos          Int      @default(0)
+  totalStars                Int      @default(0)
+  topReposJson              Json     @default("[]")
+  contributedReposCount     Int      @default(0)
+  contributedReposMethod    String   @default("")
+  mergedExternalPrCount     Int      @default(0)
+  representativePrReposJson Json     @default("[]")
+  aiReposCount              Int      @default(0)
+  aiReposStars              Int      @default(0)
+  aiReposJson               Json     @default("[]")
+  publishedMcpCount         Int      @default(0)
+  publishedMcpJson          Json     @default("[]")
+  contributionCalendarJson  Json     @default("{}")
+  totalLastYearContribs     Int      @default(0)
+  syncedAt                  DateTime @default(now())
+  lastAttemptAt             DateTime @default(now())
+  syncStatus                String   @default("OK")
+  syncError                 String?
+  updatedAt                 DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model HuggingFaceSnapshot {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  hfUsername            String
+  avatarUrl             String?
+  profileUrl            String?
+  modelsCount           Int      @default(0)
+  datasetsCount         Int      @default(0)
+  spacesCount           Int      @default(0)
+  totalModelLikes       Int      @default(0)
+  totalModelDownloads   Int      @default(0)
+  totalDatasetLikes     Int      @default(0)
+  totalDatasetDownloads Int      @default(0)
+  totalSpaceLikes       Int      @default(0)
+  topItemsJson          Json     @default("[]")
+  publishDatesJson      Json     @default("[]")
+  syncedAt              DateTime @default(now())
+  lastAttemptAt         DateTime @default(now())
+  syncStatus            String   @default("OK")
+  syncError             String?
+  updatedAt             DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model DailyActivity {
+  id              String   @id @default(cuid())
+  userId          String
+  date            String   // YYYY-MM-DD (UTC)
+  githubCount     Int      @default(0)
+  toolVerifyCount Int      @default(0)
+  hfPublishCount  Int      @default(0)
+  totalCount      Int      @default(0)
+  detailsJson     Json?
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([userId, date])
+}
+
+model SelfProfile {
+  id                  String     @id @default(cuid())
+  userId              String     @unique
+  bio                 String?
+  city                String?
+  specialties         String[]
+  productLinksJson    Json       @default("[]")
+  hackathonAwardsJson Json       @default("[]")
+  currentStatus       WorkStatus @default(HIDDEN)
+  linkedinProfileUrl  String?
+  updatedAt           DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VisibilitySetting {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  showToolsWall         Boolean  @default(true)
+  showSelfReportedTools Boolean  @default(true)
+  showGithub            Boolean  @default(true)
+  showHuggingFace       Boolean  @default(true)
+  showMcpServices       Boolean  @default(true)
+  showHeatmap           Boolean  @default(true)
+  showActivityScore     Boolean  @default(true)
+  showBio               Boolean  @default(true)
+  showCity              Boolean  @default(true)
+  showSpecialties       Boolean  @default(true)
+  showProducts          Boolean  @default(true)
+  showAwards            Boolean  @default(true)
+  showSocials           Boolean  @default(true)
+  showCurrentStatus     Boolean  @default(true)
+
+  // Phase 2 Reserved: Agent JSON / Read-only MCP & Leaderboard opt-in
+  allowAgentRead    Boolean @default(true)
+  showOnLeaderboard Boolean @default(true)
+  fieldOverrides    Json?
+
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model SystemConfig {
+  key         String   @id
+  valueJson   Json
+  description String?
+  updatedAt   DateTime @updatedAt
+}
+
+// Phase 2 Reserved: npm & PyPI Published Packages
+model PackageSnapshot {
+  id                 String           @id @default(cuid())
+  userId             String
+  ecosystem          PackageEcosystem
+  packageName        String
+  version            String?
+  downloadsLastMonth Int              @default(0)
+  packageUrl         String?
+  isPublic           Boolean          @default(true)
+  syncedAt           DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, ecosystem, packageName])
+}
+
+// Phase 2 Reserved: ORCID Academic Works
+model OrcidWorkSnapshot {
+  id          String   @id @default(cuid())
+  userId      String
+  orcidId     String
+  putCode     String
+  title       String
+  journal     String?
+  publishYear Int?
+  doi         String?
+  workUrl     String?
+  isPublic    Boolean  @default(true)
+  syncedAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, putCode])
+}

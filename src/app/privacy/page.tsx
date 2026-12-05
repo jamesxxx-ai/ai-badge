@@ -1,0 +1,110 @@
+import React from "react";
+import Link from "next/link";
+import { Navbar } from "@/components/Navbar";
+import { getCurrentUser, isAdminUser } from "@/lib/auth";
+import { ShieldCheck, Lock, Trash2, EyeOff } from "lucide-react";
+
+export default async function PrivacyPage() {
+  const currentUser = await getCurrentUser();
+
+  return (
+    <div className="min-h-screen">
+      <Navbar
+        currentUser={
+          currentUser
+            ? {
+                username: currentUser.username,
+                displayName: currentUser.displayName,
+              }
+            : null
+        }
+        isAdmin={isAdminUser(currentUser)}
+      />
+
+      <main className="mx-auto max-w-3xl px-4 py-12 sm:px-6">
+        <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8 space-y-6">
+          <div className="flex items-center gap-3">
+            <ShieldCheck className="h-7 w-7 text-emerald-400" />
+            <h1 className="text-2xl font-bold text-white">
+              隐私说明与数据安全承诺
+            </h1>
+          </div>
+
+          <p className="text-sm leading-relaxed text-slate-300">
+            AI Badge 的核心设计原则是<strong>最小权限采集、零对话隐私侵入、全链路可撤销</strong>。以下完整列出本系统收集的每一项数据及其用途：
+          </p>
+
+          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
+            <strong>🔒 零对话内容收集声明：</strong>
+            当你使用 Cursor、Claude、Gemini CLI、Codex、Windsurf、ChatGPT 或 Cline 连接我们的远程 MCP 服务（<code>/api/mcp</code>）时，服务端<strong>仅接收一次性验证码（如 7F3K-92QX）以及 MCP 协议握手阶段客户端自动上报的 <code>clientInfo.name</code> 和 <code>clientInfo.version</code></strong>。我们没有任何能力、也不会收集你在 AI 工具里的任何提示词、代码、文件内容或对话上下文。
+          </div>
+
+          <section className="space-y-3 text-sm text-slate-300">
+            <h2 className="text-base font-semibold text-white">
+              一、我们收集的具体数据清单
+            </h2>
+            <ul className="list-disc space-y-2 pl-5">
+              <li>
+                <strong>AI 工具点亮验证（MCP）：</strong>一次性验证码使用时间、MCP 握手 <code>clientInfo</code>（客户端名称与版本号）、客户端协议版本及用于防暴力刷接口的单向哈希 IP（<code>SHA-256</code>，不存明文 IP）。
+              </li>
+              <li>
+                <strong>X（主账号 OAuth 2.0）：</strong>公开用户名、昵称、头像 URL，以及公开粉丝数、关注数、发帖数（权限范围：<code>tweet.read users.read offline.access</code>）。
+              </li>
+              <li>
+                <strong>YouTube（Google OAuth 2.0）：</strong>仅申请只读权限 <code>youtube.readonly</code>，读取本人频道标题、公开订阅数、视频数与总播放量。
+              </li>
+              <li>
+                <strong>LinkedIn（OpenID Connect）：</strong>仅使用官方 <em>Sign In with LinkedIn</em>（<code>openid profile email</code>）核验账号归属，绝不抓取任何 LinkedIn 页面数据。
+              </li>
+              <li>
+                <strong>GitHub（OAuth 最小权限）：</strong>仅申请公开只读权限（<code>read:user</code>），读取公开仓库星数、话题标签、公开贡献日历与合并进他人公开仓库的 PR 统计，绝不请求私有仓库权限（<code>repo</code>）。
+              </li>
+              <li>
+                <strong>Hugging Face（OAuth 2.0）：</strong>通过官方 <code>openid profile</code> 验证身份，并拉取公开模型、数据集、Spaces 的数量及公开下载量与点赞数。
+              </li>
+              <li>
+                <strong>自述信息：</strong>你主动填写的个人简介、城市、擅长标签、产品链接、黑客松奖项与求职/招聘状态。
+              </li>
+            </ul>
+          </section>
+
+          <section className="grid gap-4 sm:grid-cols-3 pt-2">
+            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+              <Lock className="h-5 w-5 text-cyan-400" />
+              <h3 className="mt-2 text-sm font-semibold text-white">
+                令牌 AES-256-GCM 加密
+              </h3>
+              <p className="mt-1 text-xs text-slate-400">
+                所有第三方平台的 Access Token 与 Refresh Token 在落库前均经过服务端密钥 AES-256-GCM 认证加密存储。
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+              <EyeOff className="h-5 w-5 text-amber-400" />
+              <h3 className="mt-2 text-sm font-semibold text-white">
+                逐项公开与隐藏控制
+              </h3>
+              <p className="mt-1 text-xs text-slate-400">
+                你可以在编辑页对每一个模块、每一个绑定账号、甚至每一个点亮的工具单独设置公开或隐藏。
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+              <Trash2 className="h-5 w-5 text-red-400" />
+              <h3 className="mt-2 text-sm font-semibold text-white">
+                随时解绑与彻底删号
+              </h3>
+              <p className="mt-1 text-xs text-slate-400">
+                支持随时解绑任意平台销毁加密令牌，或在编辑页底部一键永久删除账号及所有快照与日志。
+              </p>
+            </div>
+          </section>
+
+          <div className="border-t border-slate-800 pt-4 text-xs text-slate-400">
+            <Link href="/" className="text-emerald-400 hover:underline">
+              ← 返回首页
+            </Link>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
