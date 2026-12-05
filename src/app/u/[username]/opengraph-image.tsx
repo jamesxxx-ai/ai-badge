@@ -225,7 +225,7 @@ export default async function OpenGraphImage({
               color: "#94a3b8",
             }}
           >
-            VERIFIED & LIT AI TOOLS ({litTools.length})
+            {data.user.id === "public-demo" ? "DEMO AI TOOLKIT" : "VERIFIED & LIT AI TOOLS"} ({litTools.length})
           </span>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
             {litTools.length === 0 ? (
@@ -363,7 +363,7 @@ export default async function OpenGraphImage({
               <span>AI Badge</span>
             </div>
             <span style={{ fontSize: "15px", color: "#64748b" }}>
-              Verified AI Practitioner Wall
+              {data.user.id === "public-demo" ? "SYNTHETIC DEMO · NOT VERIFIED" : "Verified AI Practitioner Wall"}
             </span>
           </div>
         </div>

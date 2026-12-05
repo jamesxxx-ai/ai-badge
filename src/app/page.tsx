@@ -7,9 +7,20 @@ import { getCurrentUser, isAdminUser } from "@/lib/auth";
 import { loadPublicProfileByUsername } from "@/lib/profile-loader";
 import { isProviderConfigured } from "@/lib/providers/oauth";
 import { getDynamicAppBaseUrl } from "@/lib/request-origin";
+import { isPublicPreview } from "@/lib/deployment-mode";
 import { CheckCircle2, Sparkles, UserPen, ShieldCheck } from "lucide-react";
 
 export const dynamic = "force-dynamic";
+
+export async function generateMetadata() {
+  const base = await getDynamicAppBaseUrl();
+  return {
+    title: "AI Badge · 让你的 AI 探索被看见",
+    description: "工具、贡献、每一天的探索。体验一张属于 AI Builder 的个人名片。",
+    openGraph: { title: "AI Badge · 让你的 AI 探索被看见", description: "无需登录，体验 AI 工具墙、贡献展示和活跃热力图。", url: base, images: [{ url: `${base}/u/alexchen/opengraph-image`, width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image" as const, images: [`${base}/u/alexchen/opengraph-image`] },
+  };
+}
 
 export default async function HomePage({
   searchParams,
@@ -52,7 +63,7 @@ export default async function HomePage({
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            一张公开卡片对外讲清三件事：真实用过哪些 AI 工具（通过远程 MCP 握手点亮）、在 AI 领域做过哪些开源与模型贡献、以及最近有多活跃。一键生成分享图发到 X。
+            用过的 AI 工具、留下的开源贡献、每一天的探索，汇成一张可以分享的个人名片。MCP 验证记录一次工具调用，不代表使用时长或能力认证。
           </p>
 
           {/* Trust Tiers Legend */}
@@ -73,8 +84,8 @@ export default async function HomePage({
 
           {!currentUser ? (
             <LoginActionPanel
-              xConfigured={isProviderConfigured("x")}
-              enableDevAuth={process.env.ENABLE_DEV_AUTH === "true"}
+              xConfigured={!isPublicPreview() && isProviderConfigured("x")}
+              enableDevAuth={!isPublicPreview() && process.env.NODE_ENV !== "production" && process.env.ENABLE_DEV_AUTH === "true"}
               oauthMissingProvider={params.oauth_missing}
             />
           ) : (
@@ -131,12 +142,12 @@ export default async function HomePage({
             </Link>
             <span>·</span>
             <a
-              href="/api/mcp"
+              href={isPublicPreview() ? "https://github.com/jamesxxx-ai/ai-badge" : "/api/mcp"}
               target="_blank"
               rel="noopener noreferrer"
               className="hover:text-slate-300 font-mono"
             >
-              MCP Endpoint: /api/mcp
+              {isPublicPreview() ? "GitHub · 开源项目" : "MCP Endpoint: /api/mcp"}
             </a>
           </div>
         </footer>

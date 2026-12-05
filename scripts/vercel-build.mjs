@@ -23,7 +23,7 @@ async function main() {
     !dbUrl.includes("127.0.0.1") &&
     !dbUrl.includes("localhost");
 
-  if (isRemotePostgres) {
+  if (isRemotePostgres && process.env.PUBLIC_PREVIEW !== "true") {
     console.log("[Vercel Build] Detected cloud PostgreSQL DATABASE_URL -> syncing schema & seeding default tools...");
     await run("npx", ["prisma", "db", "push", "--skip-generate"]);
     await run("npx", ["tsx", "prisma/seed.ts"]);

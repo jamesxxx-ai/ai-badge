@@ -25,11 +25,7 @@ export function resolveDatabaseUrl(rawUrl?: string): string | undefined {
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
-    datasources: {
-      db: {
-        url: resolveDatabaseUrl(),
-      },
-    },
+    ...(resolveDatabaseUrl() ? { datasourceUrl: resolveDatabaseUrl() } : {}),
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
 

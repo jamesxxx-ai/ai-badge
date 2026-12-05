@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { createUserSession, ensureUserDefaults } from "@/lib/auth";
 
 export async function POST(req: NextRequest) {
-  if (process.env.ENABLE_DEV_AUTH !== "true" && process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production" || process.env.ENABLE_DEV_AUTH !== "true") {
     return NextResponse.json(
       { error: "本地开发快捷登录在生产环境中已禁用，请使用 X OAuth 2.0 登录" },
       { status: 403 }

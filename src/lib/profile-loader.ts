@@ -1,4 +1,6 @@
 import { prisma } from "./db";
+import { isPublicPreview } from "./deployment-mode";
+import { createDemoProfile } from "./demo-profile";
 import {
   buildHeatmapGrid,
   calculateActivityScore,
@@ -21,7 +23,19 @@ export interface HackathonAwardItem {
   url?: string;
 }
 
+export type PublicProfile = NonNullable<Awaited<ReturnType<typeof loadDatabaseProfile>>>;
+
 export async function loadPublicProfileByUsername(
+  username: string,
+  options: { includeHiddenForOwner?: boolean } = {}
+): Promise<PublicProfile | null> {
+  if (isPublicPreview()) {
+    return username === "alexchen" ? createDemoProfile() : null;
+  }
+  return loadDatabaseProfile(username, options);
+}
+
+async function loadDatabaseProfile(
   username: string,
   options: { includeHiddenForOwner?: boolean } = {}
 ) {

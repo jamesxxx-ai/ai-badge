@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { ProvenanceBadge } from "./ProvenanceBadge";
+import { ProvenanceBadge, DemoProvenanceContext } from "./ProvenanceBadge";
 import { ToolIcon } from "./ToolIcon";
 import { ActivityHeatmapSection } from "./ActivityHeatmap";
 import type { loadPublicProfileByUsername } from "@/lib/profile-loader";
@@ -56,13 +56,14 @@ export function ProfileShowcaseCard({
 }) {
   const [copied, setCopied] = useState(false);
   const [showMethodNote, setShowMethodNote] = useState(false);
+  const isDemo = data.user.id === "public-demo";
 
   const profileUrl = `${appBaseUrl.replace(/\/$/, "")}/u/${data.user.username}`;
   const verifiedToolsCount = data.toolsWall.lights.filter(
     (t) => t.tier !== "SELF_REPORTED"
   ).length;
 
-  const shareText = `来看看我的 AI Badge 个人展示墙 ⚡\n已通过 MCP 点亮 ${verifiedToolsCount} 款 AI 工具${
+  const shareText = isDemo ? "来试试 AI Badge：把你的 AI 探索，变成一张名片。此链接展示合成示例数据。" : `来看看我的 AI Badge 个人展示墙 ⚡\n已通过 MCP 点亮 ${verifiedToolsCount} 款 AI 工具${
     data.github ? ` · GitHub ${data.github.totalStars} ⭐` : ""
   } · AI 活跃度 ${data.activity.scoreBreakdown.totalScore}/100`;
 
@@ -79,7 +80,10 @@ export function ProfileShowcaseCard({
   const statusMeta = STATUS_LABELS[data.selfReported.currentStatus];
 
   return (
-    <div className="space-y-5">
+    <DemoProvenanceContext.Provider value={isDemo}><div className="space-y-5">
+      {isDemo && <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-xs leading-6 text-amber-200">
+        示例名片 · 人物、贡献数字、活跃记录和验证状态均为合成数据，仅用于展示产品效果。
+      </div>}
       {/* 1. Header Profile Card: Avatar, Nickname, Bio, Tags, Share */}
       <section className="relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-b from-slate-900/90 to-slate-950/90 p-6 shadow-xl">
         <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-emerald-500/10 blur-3xl" />
@@ -916,6 +920,6 @@ export function ProfileShowcaseCard({
           </div>
         </section>
       )}
-    </div>
+    </div></DemoProvenanceContext.Provider>
   );
 }

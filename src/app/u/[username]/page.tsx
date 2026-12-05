@@ -29,7 +29,7 @@ export async function generateMetadata({
   const score = data.activity.scoreBreakdown.totalScore;
 
   const title = `${data.user.displayName} (@${data.user.username}) — AI Badge`;
-  const description = `AI 活跃度 ${score}/100 · 已点亮 ${litCount} 款 MCP 验证工具${
+  const description = data.user.id === "public-demo" ? "AI Badge 公开示例：工具箱、开源贡献与活跃热力图。全部为合成数据，欢迎体验。" : `AI 活跃度 ${score}/100 · 已点亮 ${litCount} 款 MCP 验证工具${
     stars > 0 ? ` · GitHub ${stars} ⭐` : ""
   }。点击查看可验证 AI 履历与综合热力图。`;
   const ogImageUrl = `${baseUrl}/u/${encodeURIComponent(

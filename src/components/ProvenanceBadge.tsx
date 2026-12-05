@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { createContext, useContext, useState, useRef, useEffect } from "react";
 import { CheckCircle2, Sparkles, UserPen, Info } from "lucide-react";
 
 export type ProvenanceTier = "VERIFIED" | "SEMI_VERIFIED" | "SELF_REPORTED";
+export const DemoProvenanceContext = createContext(false);
 
 export interface ProvenanceBadgeProps {
   tier: ProvenanceTier;
@@ -23,6 +24,7 @@ export function ProvenanceBadge({
   compact = false,
 }: ProvenanceBadgeProps) {
   const [open, setOpen] = useState(false);
+  const isDemo = useContext(DemoProvenanceContext);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -84,7 +86,7 @@ export function ProvenanceBadge({
         className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium transition cursor-pointer select-none ${config.classes}`}
       >
         <Icon className="h-3 w-3 shrink-0" />
-        <span>{config.label}</span>
+        <span>{isDemo ? `示例·${config.label}` : config.label}</span>
         {!compact && <Info className="h-2.5 w-2.5 opacity-60" />}
       </button>
 
@@ -98,6 +100,7 @@ export function ProvenanceBadge({
             <span className="text-[11px] text-slate-400">{config.label}</span>
           </div>
           <div className="space-y-1 text-[11px] leading-relaxed">
+            {isDemo && <p className="mb-2 text-amber-200">本项为合成示例，未读取真实账号或完成实际验证。</p>}
             <div>
               <span className="text-slate-400">来源：</span>
               <span className="text-slate-100">{source}</span>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Terminal, ArrowRight, AlertCircle } from "lucide-react";
 
@@ -56,6 +57,15 @@ export function LoginActionPanel({
       )}
 
       <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
+        <Link href="/try" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 px-6 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-300 sm:w-auto">
+          体验我的 AI 名片 <ArrowRight className="h-4 w-4" />
+        </Link>
+        <Link href="/u/alexchen" className="inline-flex w-full items-center justify-center rounded-xl border border-slate-700 px-6 py-3 text-sm font-medium text-white transition hover:border-slate-400 sm:w-auto">
+          看看完整示例
+        </Link>
+      </div>
+      {!xConfigured && <p className="text-xs leading-6 text-slate-400">公开体验版 · 无需登录<br />可以试填名片与查看示例；真实账号绑定和 MCP 验证尚未开放。</p>}
+      {xConfigured && <div className="flex justify-center">
         <a
           href="/api/auth/oauth/x/start"
           className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-white px-6 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-white/10 hover:bg-slate-200 transition sm:w-auto"
@@ -68,7 +78,7 @@ export function LoginActionPanel({
             </span>
           )}
         </a>
-      </div>
+      </div>}
 
       {enableDevAuth && (
         <form

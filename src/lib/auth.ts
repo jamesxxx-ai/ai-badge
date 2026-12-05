@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { prisma } from "./db";
 import { sha256Hex } from "./crypto";
 import type { User } from "@prisma/client";
+import { isPublicPreview } from "./deployment-mode";
 
 export const SESSION_COOKIE_NAME = "aibadge_session";
 const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
@@ -48,6 +49,7 @@ export async function destroyCurrentSession(): Promise<void> {
 }
 
 export async function getCurrentUser(): Promise<User | null> {
+  if (isPublicPreview()) return null;
   const cookieStore = await cookies();
   const rawToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
   if (!rawToken) return null;
