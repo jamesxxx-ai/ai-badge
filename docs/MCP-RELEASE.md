@@ -19,8 +19,12 @@
 3. `npm run test:mcp:server` 创建独立本地数据库，成功应用 `20261206030000_initial`；`npm run test:mcp:integration` 通过 8 项 MCP + 4 项账号/隐私集成检查。
 4. 已安装 Codex CLI `0.171.0-alpha.13.2` 在 **2026-12-06T02:51:20.268Z** 真实调用 `verify`，上报 `codex-mcp-client`，为本机测试账号 `mcp-browser-test` 点亮 Codex，`matchedExpectedClient=true`、`needsReview=false`。
 5. 浏览器观察到弹窗自动切换成功结果，公开 `/u/mcp-browser-test` 显示客户端及时间。390px 移动端检查没有横向溢出；复制内容与验证码指令一致。
+6. **生产部署**：PR #1 已按用户明确授权合并，生产代码提交 `a690a5f3389c0bfe08a4bc829bb0b5a1976fbcef`。Vercel 部署 `5Lq84GrpfncU9efUsym7afT6ti3z` 为 Ready，正式域名为 `https://ai-badge.vercel.app`。构建日志显示 initial migration 成功应用，种子未创建合成账号，编译与类型检查通过。
+7. **生产 OAuth**：GitHub 授权页确认 Public data only；授权后回到 `/verify?connected=github`，创建持久用户 `jamesxxx-ai`，可生成一次性验证码。
+8. **公网真实 MCP**：已安装 Codex CLI `0.171.0-alpha.13.2` 于 **2026-12-06 13:50:28（Asia/Shanghai）** 调用正式 `/api/mcp` 的 `verify` 成功，客户端为 `codex-mcp-client`，`matchedExpectedClient=true`、`needsReview=false`。页面自动显示成功，公开名片显示真实 Codex 徽章；此结果仅代表该客户端和版本的实测。
+9. **公网验收**：11 项 HTTP/分享检查通过，包括匿名访问 `/verify` 和真实个人主页、PNG OG 图、未登录账号与验证码接口返回 401、开发登录返回 403、未授权 cron 返回 401、旧 SSE 返回 410、非法 Origin 与缺失握手被拒绝。浏览器的复制链接按钮显示「已复制」。脱敏记录见 `docs/evidence/production-mcp-2026-12-06.json`。
 
-SDK 集成测试明确模拟 clientInfo，仅用于协议与业务验证，不充当其他品牌客户端的真机实测。本地数据库使用 PGlite，不推定云端 PostgreSQL 的并发/部署表现；上线后仍需公网验收。
+SDK 集成测试明确模拟 clientInfo，仅用于协议与业务验证，不充当其他品牌客户端的真机实测。本地数据库使用 PGlite；云端 PostgreSQL 的迁移、生产 OAuth 和公网 Codex 单次验证已另行实测，不据此推定负载或故障切换表现。
 
 ## 上线所需配置
 
@@ -31,11 +35,15 @@ SDK 集成测试明确模拟 clientInfo，仅用于协议与业务验证，不�
 - `PUBLIC_PREVIEW` 不设或设为 false；生产不启用 `ENABLE_DEV_AUTH`。若需定时刷新，再配置 `CRON_SECRET`。
 - Preview 环境与 Production 分离：不要把生产数据库/凭据复制给所有预览分支。
 
-首次 Prisma Postgres 集成要求接受 Vercel Marketplace 附加条款及 Prisma 条款，并会向 Prisma 分享 Vercel ID、邮箱和使用数据；创建前需要确认。GitHub OAuth 应用资料已准备，注册与生产密钥接入仍待确认。当前公开生产站点仍为原来的无数据库体验版。
+2026-12-06：用户确认首次授权后，已创建 `ai-badge-production` Prisma Postgres 免费数据库（Washington / iad1；界面显示每月 100K operations、总计 2GB storage），仅连接 Vercel `ai-badge` 的 Production 环境。GitHub OAuth App `AI Badge` 已注册，精确回调已设置，未启用通配符或设备流程。
+
+`APP_SECRET`、`TOKEN_ENCRYPTION_KEY`、`CRON_SECRET` 为分别生成的 32 字节随机值；它们与 `GITHUB_CLIENT_SECRET` 已保存为 Production Secret。GitHub client ID、正式站点 URL、`PUBLIC_PREVIEW=false`、`ENABLE_DEV_AUTH=false` 已保存为 Production 配置。临时密钥导入文件已删除，密钥未进入仓库。
+
+数据库与凭据均已投入正式部署。生产 OAuth 与公网 Codex 点亮的验收结果见上文；Preview 环境未接入生产数据库和密钥，继续使用无数据库体验模式。
 
 ## 还未验收的部分
 
-- 真实生产 GitHub OAuth 授权、Vercel PostgreSQL、跨实例会话及公网 MCP 点亮，待资源配置后实测。
+- 强制跨实例故障切换、负载及云端高并发验收；当前生产验收为真实登录及一次完整 Codex 点亮流程。
 - Cursor、Claude、Gemini CLI、Windsurf、ChatGPT、Cline 的当前版本实际接入。
 - X、Google、LinkedIn、Hugging Face OAuth 仍需各自开发者凭据及平台验收。登录后公开贡献统计由编辑台手动刷新，登录流程不等待统计接口。
 - GitHub 访问令牌过期后的自动刷新未在本次范围实现；需要重新授权更新平台快照。站内 MCP 操作使用独立登录会话。

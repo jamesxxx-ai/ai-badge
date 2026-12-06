@@ -1,0 +1,95 @@
+{
+  "site": "https://ai-badge.vercel.app",
+  "codeCommit": "a690a5f3389c0bfe08a4bc829bb0b5a1976fbcef",
+  "deployment": "5Lq84GrpfncU9efUsym7afT6ti3z",
+  "realClientResult": {
+    "success": true,
+    "username": "jamesxxx-ai",
+    "displayName": "JamesX",
+    "toolSlug": "codex",
+    "toolName": "Codex",
+    "tier": "SEMI_VERIFIED",
+    "verifiedAt": "2026-12-06T05:50:28.326Z",
+    "clientInfo": {
+      "name": "codex-mcp-client",
+      "version": "0.171.0-alpha.13.2"
+    },
+    "matchedExpectedClient": true,
+    "needsReview": false,
+    "evidence": "MCP_CLIENT_REPORTED",
+    "message": "验证成功：已为 @jamesxxx-ai 点亮「Codex」MCP 连接徽章。记录了客户端上报的名称、版本和验证时间；不代表官方身份或付费订阅认证。"
+  },
+  "httpChecks": {
+    "at": "2026-12-06T05:50:55.462Z",
+    "result": [
+      {
+        "name": "verify page",
+        "status": 200,
+        "expected": 200,
+        "passed": true
+      },
+      {
+        "name": "anonymous account",
+        "status": 401,
+        "expected": 401,
+        "passed": true
+      },
+      {
+        "name": "anonymous code issuance",
+        "status": 401,
+        "expected": 401,
+        "passed": true
+      },
+      {
+        "name": "MCP HTTP method",
+        "status": 405,
+        "expected": 405,
+        "passed": true
+      },
+      {
+        "name": "retired SSE",
+        "status": 410,
+        "expected": 410,
+        "passed": true
+      },
+      {
+        "name": "cron requires secret",
+        "status": 401,
+        "expected": 401,
+        "passed": true
+      },
+      {
+        "name": "developer login disabled",
+        "status": 403,
+        "expected": 403,
+        "passed": true
+      }
+    ]
+  },
+  "sharingChecks": {
+    "at": "2026-12-06T05:51:53.663Z",
+    "results": [
+      {
+        "name": "anonymous share profile",
+        "passed": true
+      },
+      {
+        "name": "share OG image",
+        "passed": true
+      },
+      {
+        "name": "untrusted origin rejected",
+        "passed": true
+      },
+      {
+        "name": "missing MCP handshake rejected",
+        "passed": true
+      }
+    ]
+  },
+  "limitations": [
+    "clientInfo is self-reported; not vendor attestation",
+    "other branded clients not tested in production",
+    "no cloud load or forced instance failover test"
+  ]
+}

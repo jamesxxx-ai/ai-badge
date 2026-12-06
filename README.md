@@ -1,4 +1,10 @@
-# Vercel 公开体验版
+# Vercel 正式站与公开体验模式
+
+正式站：[ai-badge.vercel.app](https://ai-badge.vercel.app)。2026-12-06 已接入独立 Prisma Postgres 和 GitHub 公开资料登录，完成生产 OAuth 与 Codex CLI 公网 MCP 点亮验收。朋友可从首页登录，在 [`/verify`](https://ai-badge.vercel.app/verify) 生成验证码，验证后分享自己的 `/u/用户名` 名片。接入地址为 `https://ai-badge.vercel.app/api/mcp`。
+
+真实客户端目前实测 Codex；其余客户端和 X 等平台授权的验收状态见 [发布记录](docs/MCP-RELEASE.md)。MCP 记录一次连接，不证明官方客户端身份、订阅或使用时长。
+
+## 无数据库的体验模式
 
 直接将此仓库导入 Vercel，保留 Next.js 默认配置即可部署；未设置 `DATABASE_URL` 时自动启用公开体验模式，不需要数据库或 OAuth 密钥。也可设置 `PUBLIC_PREVIEW=true` 强制保持体验模式。
 
@@ -80,10 +86,10 @@ npm run quickstart
 | `TOKEN_ENCRYPTION_KEY` | 是 | 64 位十六进制（32 字节）密钥，用于所有第三方平台 OAuth Token 的 **AES-256-GCM** 落库加密 |
 | `ENABLE_DEV_AUTH` | 否 | 本地开发设为 `"true"` 开启免 OAuth 快捷体验登录及公开 GitHub/HF 用户名直连同步；生产环境请设为 `"false"` |
 | `ADMIN_USER_IDS` | 否 | 显式管理员用户 ID 列表；默认无人，用户名不能授予管理员权限 |
-| `X_CLIENT_ID` / `X_CLIENT_SECRET` | 生产必填 | X (Twitter) OAuth 2.0 客户端凭证 |
+| `X_CLIENT_ID` / `X_CLIENT_SECRET` | 与 GitHub 至少配置一组 | X (Twitter) OAuth 2.0 客户端凭证 |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 按需 | Google OAuth 2.0 凭证（用于读取本人 YouTube 频道统计） |
 | `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` | 按需 | LinkedIn OpenID Connect 凭证 |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | 按需 | GitHub OAuth App 凭证（空 scope，仅公开只读） |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | 与 X 至少配置一组 | GitHub OAuth App 凭证（空 scope，仅公开只读）；当前正式站使用 GitHub 登录 |
 | `GITHUB_PUBLIC_TOKEN` | 可选 | 可选只读 GitHub PAT，用于在未绑定个人 OAuth 时提升公共 GraphQL API 限额 |
 | `HF_CLIENT_ID` / `HF_CLIENT_SECRET` | 按需 | Hugging Face OAuth App 凭证 |
 | `CRON_SECRET` | 生产推荐 | Vercel Cron 每日定时刷新 `/api/cron/refresh` 的 Bearer 鉴权密钥 |
