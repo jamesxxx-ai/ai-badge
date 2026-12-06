@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { getDynamicAppBaseUrl } from "@/lib/request-origin";
 import { handleMcpJsonRpcMessage, resolveMcpSessionHeader, SUPPORTED_PROTOCOL_VERSIONS } from "@/lib/mcp-protocol";
 import { prismaVerificationStore } from "@/lib/verification-prisma";
 
@@ -62,7 +63,7 @@ export async function POST(req: NextRequest) {
     if (session && version && session.protocolVersion !== version) return failure(req, 400, -32600, "Protocol version differs from the initialized session");
     if (msg.method === "initialize" && msg.id === undefined) return failure(req, 400, -32600, "initialize requires a request id");
     const { response, newSessionToken } = await handleMcpJsonRpcMessage(msg, {
-      store: prismaVerificationStore, session,
+      store: prismaVerificationStore, session, baseUrl: await getDynamicAppBaseUrl(),
       ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
       userAgent: req.headers.get("user-agent")?.slice(0, 255),
     });
@@ -71,7 +72,7 @@ export async function POST(req: NextRequest) {
     if (!response) return new NextResponse(null, { status: 202, headers: h });
     return NextResponse.json(response, { headers: h });
   } catch {
-    return failure(req, 503, -32603, "Verification service unavailable; retry later");
+    return failure(req, 503, -32603, "MCP service unavailable; retry later");
   }
 }
 // No server-initiated events or process-local streams: safe across serverless instances.

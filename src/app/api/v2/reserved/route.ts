@@ -16,7 +16,6 @@ export async function GET() {
         "official_tool_oauth_and_paid_verification",
         "npm_and_pypi_packages",
         "orcid_publications",
-        "agent_readonly_mcp_and_json",
         "leaderboard_and_tool_directory",
       ],
     },

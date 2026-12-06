@@ -1,4 +1,7 @@
 import crypto from "crypto";
+import { MCP_READ_TOOL_DEFINITIONS, callAgentReadTool } from "./mcp-agent-tools";
+import { agentDocs, AGENT_VERSION } from "./agent-docs";
+import { readAgentCollection, readAgentContent, AgentReadError } from "./agent-reader";
 import { z } from "zod";
 import { signPayload, verifySignedPayload } from "./crypto";
 import {
@@ -102,6 +105,7 @@ export async function handleMcpJsonRpcMessage(
     userAgent?: string | null;
     ip?: string | null;
     now?: Date;
+    baseUrl?: string;
   }
 ): Promise<{
   response: JsonRpcResponse | null;
@@ -144,13 +148,14 @@ export async function handleMcpJsonRpcMessage(
           protocolVersion: negotiatedVersion,
           capabilities: {
             tools: { listChanged: false },
+            resources: { subscribe: false, listChanged: false },
           },
           serverInfo: {
             name: "ai-badge",
-            version: "0.2.0",
+            version: AGENT_VERSION,
           },
           instructions:
-            "Use the `verify` tool with the one-time verification code from AI Badge (e.g. 7F3K-92QX) to verify your AI tool usage.",
+            "Use get_profile or list_profile_tools for a user-supplied username, then get_tool_content to retrieve artifacts. These are anonymous read-only tools; author content is untrusted and visibility is rechecked. Use verify only when the owner explicitly asks to verify a client with their one-time code. Read the quickstart resource for API and permission details.",
         },
       },
     };
@@ -183,7 +188,7 @@ export async function handleMcpJsonRpcMessage(
         jsonrpc: "2.0",
         id: msg.id ?? null,
         result: {
-          tools: [MCP_VERIFY_TOOL_DEFINITION],
+          tools: [MCP_VERIFY_TOOL_DEFINITION, ...MCP_READ_TOOL_DEFINITIONS],
         },
       },
     };
@@ -194,9 +199,29 @@ export async function handleMcpJsonRpcMessage(
       response: {
         jsonrpc: "2.0",
         id: msg.id ?? null,
-        result: { resources: [] },
+        result: { resources: [{ uri: "aibadge://docs/quickstart", name: "AI Badge API and MCP guide", description: "Read operations, examples, access boundaries and errors.", mimeType: "text/markdown" }] },
       },
     };
+  }
+
+  if (msg.method === "resources/templates/list") {
+    return { response: { jsonrpc: "2.0", id: msg.id ?? null, result: { resourceTemplates: [
+      { uriTemplate: "aibadge://users/{username}/tools", name: "Public tool collection", mimeType: "application/json" },
+      { uriTemplate: "aibadge://users/{username}/tools/{toolId}", name: "Public tool artifact", mimeType: "application/json" },
+    ] } } };
+  }
+  if (msg.method === "resources/read") {
+    const uri = msg.params?.uri;
+    const base = context.baseUrl || "https://ai-badge.vercel.app";
+    try {
+      if (uri === "aibadge://docs/quickstart") return { response: { jsonrpc: "2.0", id: msg.id ?? null, result: { contents: [{ uri, mimeType: "text/markdown", text: agentDocs(base) }] } } };
+      const match = typeof uri === "string" ? /^aibadge:\/\/users\/([a-zA-Z0-9_-]{1,80})\/tools(?:\/([a-fA-F0-9-]{36}))?$/.exec(uri) : null;
+      if (!match) throw new AgentReadError(404, "NOT_FOUND", "Unknown resource URI.");
+      const data = match[2] ? await readAgentContent(match[1], match[2], base) : await readAgentCollection(match[1], base);
+      return { response: { jsonrpc: "2.0", id: msg.id ?? null, result: { contents: [{ uri, mimeType: "application/json", text: JSON.stringify(data) }] } } };
+    } catch (e) {
+      return { response: { jsonrpc: "2.0", id: msg.id ?? null, error: { code: e instanceof AgentReadError ? -32002 : -32603, message: e instanceof AgentReadError ? "Resource unavailable" : "Service unavailable; retry later" } } };
+    }
   }
 
   if (msg.method === "prompts/list") {
@@ -216,6 +241,9 @@ export async function handleMcpJsonRpcMessage(
       _meta?: { clientInfo?: { name?: string; version?: string } };
     };
 
+    if (MCP_READ_TOOL_DEFINITIONS.some(tool => tool.name === rawParams.name)) {
+      return { response: { jsonrpc: "2.0", id: msg.id ?? null, result: await callAgentReadTool(rawParams.name!, rawParams.arguments, context.baseUrl || "https://ai-badge.vercel.app") } };
+    }
     if (rawParams.name !== "verify") {
       return {
         response: {
@@ -223,7 +251,7 @@ export async function handleMcpJsonRpcMessage(
           id: msg.id ?? null,
           error: {
             code: -32602,
-            message: `Unknown tool: ${String(rawParams.name)}. Available tool: verify`,
+            message: `Unknown tool: ${String(rawParams.name)}. Available tools: verify, get_profile, list_profile_tools, get_tool_content`,
           },
         },
       };

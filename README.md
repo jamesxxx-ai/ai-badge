@@ -4,13 +4,17 @@
 
 真实客户端目前实测 Codex；其余客户端和 X 等平台授权的验收状态见 [发布记录](docs/MCP-RELEASE.md)。MCP 记录一次连接，不证明官方客户端身份、订阅或使用时长。
 
-## 我构建的 Agent 工具（待合并）
+## 我构建的 Agent 工具
 
 登录后在 `/dashboard#creations-editor` 添加五类工具：Skill、Agent 任务模板、Agent/Subagent 配置包、可执行工作流、MCP 工具。Grok 模板属于任务模板，Grok 是适用平台。每项必须提供使用时机、输入输出、运行环境、依赖、加载方法，以及完整正文、原始文件、工具包或服务端点。支持单独保存、排序、逐项隐藏与整个分区开关。
 
 公开名片通过 `application/json` alternate 链接公布 `/api/u/用户名/agent.json`，供 Agent 获取工具清单与内容入口。内嵌内容支持复制、下载及独立读取；清单包含正文 SHA-256。作者可关闭读取接口，隐藏的内容不会进入公开序列化。接口关闭不阻止访问原本公开的网页。
 
 所有适配情况均为作者声明，标记「运行未实测」，不授予 MCP 验证状态或增加活跃度分数。含脚本和附件的 Skill 需选择完整工具包入口；不承诺跨所有 Agent 一键安装。生产构建会应用 `20261206100000_ai_creations` migration。范围、限制和验收见 [Agent 工具分区记录](docs/AI-CREATIONS.md)。
+
+## Agent 发现与读取（本分支）
+
+首页提供 `/docs`、`/openapi.json`、`/llms.txt` 和 MCP 发现入口。公开名片支持 JSON 与 Markdown；MCP 除点亮验证外，增加 `get_profile`、`list_profile_tools`、`get_tool_content`，让 Agent 从名片读取工具清单并取得真实正文。所有入口共用作者读取开关及隐藏规则；获取正文不代表安装或运行通过。范围、验证与 Ora 评分边界见 [Agent 读取优化记录](docs/AGENT-READINESS.md)。
 
 ## 无数据库的体验模式
 

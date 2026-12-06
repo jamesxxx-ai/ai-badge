@@ -17,7 +17,8 @@ export async function generateMetadata() {
   return {
     title: "AI Badge · 让你的 AI 探索被看见",
     description: "工具、贡献、每一天的探索。体验一张属于 AI Builder 的个人名片。",
-    openGraph: { title: "AI Badge · 让你的 AI 探索被看见", description: "无需登录，体验 AI 工具墙、贡献展示和活跃热力图。", url: base, images: [{ url: `${base}/u/alexchen/opengraph-image`, width: 1200, height: 630 }] },
+    alternates: { canonical: base, types: { "text/markdown": `${base}/index.md` } },
+    openGraph: { type: "website", title: "AI Badge · 让你的 AI 探索被看见", description: "无需登录，体验 AI 工具墙、贡献展示和活跃热力图。", url: base, images: [{ url: `${base}/u/alexchen/opengraph-image`, width: 1200, height: 630 }] },
     twitter: { card: "summary_large_image" as const, images: [`${base}/u/alexchen/opengraph-image`] },
   };
 }
@@ -34,6 +35,7 @@ export default async function HomePage({
 
   return (
     <div className="min-h-screen">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "SoftwareApplication", "@id": `${appBaseUrl}/#app`, name: "AI Badge", url: appBaseUrl, applicationCategory: "DeveloperApplication", operatingSystem: "Web", description: "Public AI profiles and reusable Agent tools with REST and MCP access.", keywords: "AI profiles, Agent Skills, MCP, reusable Agent tools", sameAs: ["https://github.com/jamesxxx-ai/ai-badge"], featureList: ["Public AI profiles", "Reusable Agent tools", "Read-only API", "MCP connection verification"] }).replace(/</g, "\\u003c") }} />
       <Navbar
         currentUser={
           currentUser
@@ -66,7 +68,12 @@ export default async function HomePage({
             用过的 AI 工具、留下的开源贡献、每一天的探索，汇成一张可以分享的个人名片。MCP 验证记录一次工具调用，不代表使用时长或能力认证。
           </p>
 
-          {/* Trust Tiers Legend */}
+          <div className="mt-5 flex flex-wrap justify-center gap-4 text-sm text-cyan-300">
+          <Link href="/docs" className="underline">让 Agent 读取与使用 →</Link>
+          <Link href="/llms.txt" className="underline">Agent 文档索引</Link>
+          <a href="https://github.com/jamesxxx-ai/ai-badge" className="underline">开源代码</a>
+        </div>
+        {/* Trust Tiers Legend */}
           <div className="mx-auto mt-6 flex flex-wrap items-center justify-center gap-3 text-xs">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" />
