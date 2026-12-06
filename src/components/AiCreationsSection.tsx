@@ -1,16 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { BookOpen, Bot, Boxes, Check, Copy, Download, ExternalLink, FileText, Sparkles, Terminal, Workflow } from "lucide-react";
+import { Bot, Boxes, Check, Copy, Download, ExternalLink, FileText, Sparkles, Terminal, Workflow } from "lucide-react";
 import { CREATION_KINDS, creationExport, type AiCreation } from "@/lib/ai-creations";
 
-const icons = { SKILL: Sparkles, GROK_TEMPLATE: FileText, PROMPT: FileText, AGENT: Bot, WORKFLOW: Workflow, KNOWLEDGE: BookOpen, MCP: Terminal };
+const icons = { SKILL: Sparkles, PROMPT: FileText, AGENT: Bot, WORKFLOW: Workflow, MCP: Terminal };
 
-function CreationCard({ item }: { item: AiCreation }) {
+function CreationCard({ item, manifestUrl }: { item: AiCreation; manifestUrl?: string }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const Icon = icons[item.kind];
-  const hasContent = Boolean(item.content.trim());
+  const hasContent = item.delivery === "INLINE" && Boolean(item.content.trim());
 
   async function copy() {
     try {
@@ -43,16 +43,17 @@ function CreationCard({ item }: { item: AiCreation }) {
         {item.agents.map(agent => <span key={agent} className="max-w-full break-words rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1 text-[10px] text-slate-300">{agent}</span>)}
       </div>}
       {item.instructions && <details className="mt-3 text-xs text-slate-400">
-        <summary className="cursor-pointer py-1 hover:text-white">使用说明</summary>
-        <p className="mt-2 whitespace-pre-wrap break-words leading-6">{item.instructions}</p>
+        <summary className="cursor-pointer py-1 hover:text-white">Agent 使用条件</summary>
+        <dl className="mt-2 space-y-2 whitespace-pre-wrap break-words leading-6">{[["何时使用", item.trigger], ["运行环境", item.runtime], ["输入", item.inputs], ["输出", item.outputs], ["依赖", item.dependencies], ["加载 / 调用", item.instructions]].map(([label, value]) => <div key={label}><dt className="text-slate-300">{label}</dt><dd>{value}</dd></div>)}</dl>
       </details>}
       {hasContent && <details className="mt-2 text-xs text-slate-400">
         <summary className="cursor-pointer py-1 hover:text-white">查看正文</summary>
         <pre className="mt-2 max-h-64 overflow-y-auto whitespace-pre-wrap break-words rounded-lg border border-slate-800 bg-slate-950 p-3 font-mono text-[11px] leading-5 text-slate-300">{creationExport(item).text}</pre>
-        {item.kind === "SKILL" && <p className="mt-2 break-words leading-5">保存为 SKILL.md，放入与文件内 name 同名的技能目录，再按目标 Agent 的方式导入。仅包含此正文；脚本与附件请从作者链接获取。</p>}
+        {item.kind === "SKILL" && <p className="mt-2 break-words leading-5">保存为 SKILL.md，放入与文件内 name 同名的技能目录，再按目标 Agent 的方式导入。此入口仅包含正文。</p>}
       </details>}
       <div className="mt-auto flex flex-wrap gap-2 pt-4">
-        {item.url && <a href={item.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex items-center gap-1.5 rounded-lg bg-violet-400 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-violet-300">
+        {manifestUrl && <a href={`${manifestUrl}?tool=${item.id}`} className="inline-flex items-center gap-1.5 rounded-lg border border-violet-400/30 px-3 py-2 text-xs text-violet-200">Agent 读取入口 ↗</a>}
+        {item.delivery !== "INLINE" && item.url && <a href={item.url} target="_blank" rel="noopener noreferrer nofollow ugc" className="inline-flex items-center gap-1.5 rounded-lg bg-violet-400 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-violet-300">
           <ExternalLink className="h-3.5 w-3.5" /> 打开 / 使用
         </a>}
         {hasContent && <>
@@ -68,18 +69,18 @@ function CreationCard({ item }: { item: AiCreation }) {
   );
 }
 
-export function AiCreationsSection({ items, isDemo = false }: { items: AiCreation[]; isDemo?: boolean }) {
+export function AiCreationsSection({ items, isDemo = false, manifestUrl }: { items: AiCreation[]; isDemo?: boolean; manifestUrl?: string }) {
   if (!items.length) return null;
   return (
     <section id="creations" className="rounded-2xl border border-violet-400/25 bg-gradient-to-br from-violet-950/25 via-slate-900/70 to-slate-900/70 p-5 sm:p-6">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="flex items-center gap-2 text-base font-semibold text-white"><Boxes className="h-5 w-5 text-violet-300" /> 我的 AI 作品 <span className="text-sm font-normal text-slate-500">{items.length}</span></h2>
-          <p className="mt-1.5 text-xs leading-5 text-slate-400">把做好的技能、模板与工作流，分享给下一位创作者。</p>
+          <h2 className="flex items-center gap-2 text-base font-semibold text-white"><Boxes className="h-5 w-5 text-violet-300" /> 我构建的 Agent 工具 <span className="text-sm font-normal text-slate-500">{items.length}</span></h2>
+          <p className="mt-1.5 text-xs leading-5 text-slate-400">把名片链接交给 Agent，让它读取用途、运行条件与实际内容。</p>
         </div>
-        <span className="rounded-full border border-slate-700 bg-slate-800/60 px-2.5 py-1 text-[11px] text-slate-400">{isDemo ? "合成示例" : "作者提供 · 适配情况为自述"}</span>
+        <span className="rounded-full border border-slate-700 bg-slate-800/60 px-2.5 py-1 text-[11px] text-slate-400">{isDemo ? "合成示例" : "作者提供 · 运行未实测"}</span>
       </div>
-      <div className="grid items-start gap-3 sm:grid-cols-2">{items.map(item => <CreationCard key={item.id} item={item} />)}</div>
+      <div className="grid items-start gap-3 sm:grid-cols-2">{items.map(item => <CreationCard key={item.id} item={item} manifestUrl={manifestUrl} />)}</div>
     </section>
   );
 }

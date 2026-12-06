@@ -3,6 +3,8 @@ import { isPublicPreview } from "./lib/deployment-mode";
 
 export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  // Preview exposes only the synthetic example's read-only artifacts.
+  if (["GET", "HEAD"].includes(request.method) && /^\/api\/u\/alexchen\/(agent\.json|creations\/[a-f0-9-]{36}\/content)$/.test(path)) return NextResponse.next();
   if (!isPublicPreview()) {
     const cookieMutation = /^\/api\/(me|admin)(\/|$)/.test(path) || ["/api/auth/logout", "/api/auth/dev-login"].includes(path);
     if (cookieMutation && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {

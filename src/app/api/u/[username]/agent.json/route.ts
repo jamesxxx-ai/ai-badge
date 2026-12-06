@@ -1,22 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { loadPublicProfileByUsername } from "@/lib/profile-loader";
+import { getDynamicAppBaseUrl } from "@/lib/request-origin";
+import { agentReadHeaders, buildAgentManifest } from "@/lib/agent-manifest";
 
-/**
- * Phase 2 Reserved Endpoint: /api/u/[username]/agent.json
- * Structured JSON & read-only MCP profile strictly scoped to user's public fields (allowAgentRead).
- * Reserved interface position per Phase 2 specification.
- */
-export async function GET(
-  _req: NextRequest,
-  context: { params: Promise<{ username: string }> }
-) {
+export const dynamic = "force-dynamic";
+export async function GET(req: NextRequest, context: { params: Promise<{ username: string }> }) {
   const { username } = await context.params;
-  return NextResponse.json(
-    {
-      schemaVersion: "2.0-reserved",
-      username,
-      status: "reserved_for_phase_2",
-      note: "Agent-readable structured profile JSON & read-only MCP interface reserved for Phase 2.",
-    },
-    { status: 501 }
-  );
+  const profile = await loadPublicProfileByUsername(username);
+  if (!profile || !profile.visibility.allowAgentRead) {
+    return NextResponse.json({ error: "Agent collection unavailable" }, { status: 404, headers: agentReadHeaders });
+  }
+  const selectedId = req.nextUrl.searchParams.get("tool");
+  const items = selectedId ? profile.selfReported.creations.filter(item => item.id === selectedId) : profile.selfReported.creations;
+  if (selectedId && !items.length) return NextResponse.json({ error: "Tool unavailable" }, { status: 404, headers: agentReadHeaders });
+  return NextResponse.json(buildAgentManifest(profile.user.username, items, await getDynamicAppBaseUrl(), profile.user.id === "public-demo"), { headers: agentReadHeaders });
 }

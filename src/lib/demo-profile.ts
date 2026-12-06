@@ -32,7 +32,7 @@ export function createDemoProfile(): PublicProfile {
       showToolsWall: true, showSelfReportedTools: true, showGithub: true, showHuggingFace: true,
       showMcpServices: true, showHeatmap: true, showActivityScore: true, showBio: true,
       showCity: true, showSpecialties: true, showProducts: true, showCreations: true, showAwards: true,
-      showSocials: true, showCurrentStatus: true, allowAgentRead: false, showOnLeaderboard: false,
+      showSocials: true, showCurrentStatus: true, allowAgentRead: true, showOnLeaderboard: false,
     },
     selfReported: {
       creations: [
@@ -40,13 +40,15 @@ export function createDemoProfile(): PublicProfile {
           id: "b4c09561-a722-423f-9469-113f454ccfd1", kind: "SKILL", title: "Research Brief · 研究简报（示例）",
           description: "把一个研究问题拆成可核查的来源、核心发现与待确认事项，整理成简报。",
           agents: ["支持 Agent Skills 的 Agent"], url: "", isPublic: true,
+          delivery: "INLINE", format: "MARKDOWN", trigger: "需要核查并整理研究材料时", runtime: "具备文本读取能力的 Agent", inputs: "主题、时间范围和来源材料", outputs: "带来源的研究简报", dependencies: "需要外部资料时，由 Agent 自身提供检索能力",
           content: "# 研究简报\n\n1. 确认研究主题、时间范围和目标读者。\n2. 查阅一手来源，记录链接与发布日期。\n3. 区分事实、推断和未知，不编造引用。\n4. 输出核心结论、证据表、分歧与下一步。\n\n这是用于界面展示的示例 Skill。",
           instructions: "下载 SKILL.md，按目标 Agent 的技能导入方式放入对应目录。此示例仅包含文字步骤，不含脚本或附件。",
         },
         {
-          id: "b4c09561-a722-423f-9469-113f454ccfd2", kind: "GROK_TEMPLATE", title: "话题信号筛选（示例）",
+          id: "b4c09561-a722-423f-9469-113f454ccfd2", kind: "PROMPT", title: "话题信号筛选（示例）",
           description: "从你提供的帖子和链接中筛选有证据的新信息，区分事实、观点与重复转述。",
           agents: ["Grok"], url: "", isPublic: true,
+          delivery: "INLINE", format: "TEXT", trigger: "需要筛选帖子中的新信息时", runtime: "Grok 对话环境", inputs: "主题、日期范围、帖子正文或链接", outputs: "新信息与证据表、待核查问题", dependencies: "若无法访问链接，需用户提供原文",
           content: "请分析以下主题和材料：\n主题：[填写主题]\n时间范围：[填写日期]\n材料：[粘贴帖子或链接]\n\n请按表格输出：新信息、原始来源、证据强弱、待核实的问题。不要把转述次数当作真实性证据；无法访问的材料请明确标记。最后给出最值得继续调查的三个问题。",
           instructions: "复制模板到 Grok，替换方括号中的内容，并补充你的材料。",
         },

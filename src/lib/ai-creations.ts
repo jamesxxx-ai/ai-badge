@@ -1,10 +1,8 @@
 export const CREATION_KINDS = {
   SKILL: { label: "Skill", hint: "可复用的 Agent 技能与执行步骤" },
-  GROK_TEMPLATE: { label: "Grok 模板", hint: "可复制到 Grok 使用的任务模板" },
-  PROMPT: { label: "提示词模板", hint: "写作、研究、设计等可复用提示词" },
-  AGENT: { label: "Agent 配置", hint: "角色设定、规则与工具配置" },
-  WORKFLOW: { label: "工作流", hint: "可复现的步骤或可导入的工作流" },
-  KNOWLEDGE: { label: "知识包", hint: "有来源的资料、术语与案例清单" },
+  PROMPT: { label: "Agent 任务模板", hint: "含明确输入与输出的可执行任务模板" },
+  AGENT: { label: "Agent / Subagent 配置包", hint: "指定框架可加载的角色、规则与工具配置" },
+  WORKFLOW: { label: "可执行工作流", hint: "运行环境可导入执行的工作流文件" },
   MCP: { label: "MCP 工具", hint: "自己开发的 MCP 服务与安装说明" },
 } as const;
 
@@ -21,14 +19,24 @@ export interface AiCreation {
   url: string;
   content: string;
   instructions: string;
+  delivery: "INLINE" | "FILE" | "PACKAGE" | "MCP_ENDPOINT";
+  format: "MARKDOWN" | "TEXT" | "JSON" | "YAML";
+  trigger: string;
+  runtime: string;
+  inputs: string;
+  outputs: string;
+  dependencies: string;
   isPublic: boolean;
 }
 
 export function newAiCreation(kind: CreationKind = "SKILL"): AiCreation {
   return {
     id: crypto.randomUUID(), title: "", kind, description: "",
-    agents: kind === "GROK_TEMPLATE" ? ["Grok"] : [],
+    agents: [],
     url: "", content: "", instructions: "", isPublic: true,
+    delivery: kind === "MCP" ? "MCP_ENDPOINT" : "INLINE",
+    format: kind === "WORKFLOW" ? "JSON" : kind === "PROMPT" ? "TEXT" : "MARKDOWN",
+    trigger: "", runtime: "", inputs: "", outputs: "", dependencies: "无额外依赖",
   };
 }
 
@@ -44,6 +52,6 @@ export function creationExport(item: AiCreation): { filename: string; text: stri
       : `---\nname: ${creationSlug(item)}\ndescription: ${JSON.stringify(item.description)}\n---\n\n${item.content}`;
     return { filename: "SKILL.md", text };
   }
-  const extension = ["GROK_TEMPLATE", "PROMPT"].includes(item.kind) ? "txt" : "md";
+  const extension = { MARKDOWN: "md", TEXT: "txt", JSON: "json", YAML: "yaml" }[item.format];
   return { filename: `${creationSlug(item)}.${extension}`, text: item.content };
 }

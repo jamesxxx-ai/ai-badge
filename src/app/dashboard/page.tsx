@@ -886,7 +886,8 @@ export default function DashboardPage() {
                 ["showBio", "显示个人简介"],
                 ["showCity", "显示所在城市"],
                 ["showProducts", "显示独立产品链接"],
-                ["showCreations", "显示我的 AI 作品"],
+                ["showCreations", "显示我构建的 Agent 工具"],
+                ["allowAgentRead", "开放公开工具的 Agent 读取接口"],
                 ["showAwards", "显示黑客松奖项"],
               ].map(([key, label]) => (
                 <label
