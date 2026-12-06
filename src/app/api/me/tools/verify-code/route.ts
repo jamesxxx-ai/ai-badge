@@ -1,37 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
+import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import {
   issueToolVerificationCode,
-  normalizeCodeInput,
   VerificationError,
 } from "@/lib/verification";
 import { prismaVerificationStore } from "@/lib/verification-prisma";
 
 export async function POST(req: NextRequest) {
+  const origin = new URL(process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin).origin;
+  if (req.headers.get("origin") !== origin) return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   const user = await getCurrentUser();
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = (await req.json()) as { toolId?: string };
-  if (!body.toolId) {
-    return NextResponse.json({ error: "Missing toolId" }, { status: 400 });
-  }
-
-  const forwardedHost = req.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
-  const forwardedProto = req.headers.get("x-forwarded-proto")?.split(",")[0]?.trim();
-  const dynamicOrigin = forwardedHost
-    ? `${forwardedProto || "https"}://${forwardedHost}`
-    : req.nextUrl.origin;
+  const parsed = z.object({ toolId: z.string().min(1).max(100) }).strict().safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "请选择要验证的工具" }, { status: 400 });
 
   try {
     const issued = await issueToolVerificationCode(prismaVerificationStore, {
       userId: user.id,
-      toolIdOrSlug: body.toolId,
-      appUrl: dynamicOrigin,
+      toolIdOrSlug: parsed.data.toolId,
+      appUrl: origin,
     });
-    return NextResponse.json(issued);
+    return NextResponse.json(issued, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     if (err instanceof VerificationError) {
       return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
@@ -49,23 +43,18 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const rawCode = req.nextUrl.searchParams.get("code") || "";
-  const code = normalizeCodeInput(rawCode);
-  if (!code) {
-    return NextResponse.json({ error: "Missing code" }, { status: 400 });
-  }
-
-  const record = await prisma.verificationCode.findUnique({
-    where: { code },
-    include: { tool: true },
-  });
+  const id = req.nextUrl.searchParams.get("id") || "";
+  if (!id || id.length > 100) return NextResponse.json({ error: "Missing verification id" }, { status: 400 });
+  const record = await prisma.verificationCode.findUnique({ where: { id }, include: { tool: true } });
 
   if (!record || record.userId !== user.id) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
   return NextResponse.json({
-    code: record.code,
+    id: record.id,
+    expiresAt: record.expiresAt.toISOString(),
+    status: record.usedAt ? "verified" : record.expiresAt.getTime() <= Date.now() ? "expired" : record.needsReview ? "client_mismatch" : "pending",
     toolName: record.tool.name,
     verified: record.usedAt !== null,
     expired: record.usedAt === null && record.expiresAt.getTime() <= Date.now(),
@@ -73,5 +62,5 @@ export async function GET(req: NextRequest) {
     clientName: record.clientName,
     clientVersion: record.clientVersion,
     needsReview: record.needsReview,
-  });
+  }, { headers: { "Cache-Control": "no-store" } });
 }

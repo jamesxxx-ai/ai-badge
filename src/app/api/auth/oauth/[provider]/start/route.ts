@@ -28,7 +28,7 @@ export async function GET(
   }
 
   const currentUser = await getCurrentUser();
-  if (provider !== "x" && !currentUser) {
+  if (!["x", "github"].includes(provider) && !currentUser) {
     return NextResponse.redirect(`${getAppBaseUrl()}/?error=login_required`);
   }
 
@@ -39,17 +39,17 @@ export async function GET(
     );
   }
 
-  const { authorizeUrl, signedState } = buildOAuthAuthorizeUrl({
+  const { authorizeUrl, privateState } = buildOAuthAuthorizeUrl({
     provider,
     userId: currentUser?.id,
   });
 
   const isHttps = getAppBaseUrl().startsWith("https://");
   const cookieStore = await cookies();
-  cookieStore.set(`oauth_state_${provider}`, signedState, {
+  cookieStore.set(`oauth_state_${provider}`, privateState, {
     httpOnly: true,
     sameSite: "lax",
-    secure: isHttps,
+    secure: process.env.NODE_ENV === "production" || isHttps,
     path: "/",
     maxAge: 900,
   });

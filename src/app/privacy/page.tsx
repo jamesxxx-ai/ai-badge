@@ -38,7 +38,7 @@ export default async function PrivacyPage() {
 
           <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
             <strong>🔒 零对话内容收集声明：</strong>
-            当你使用 Cursor、Claude、Gemini CLI、Codex、Windsurf、ChatGPT 或 Cline 连接我们的远程 MCP 服务（<code>/api/mcp</code>）时，服务端<strong>仅接收一次性验证码（如 7F3K-92QX）以及 MCP 协议握手阶段客户端自动上报的 <code>clientInfo.name</code> 和 <code>clientInfo.version</code></strong>。我们没有任何能力、也不会收集你在 AI 工具里的任何提示词、代码、文件内容或对话上下文。
+            当你使用 Cursor、Claude、Gemini CLI、Codex、Windsurf、ChatGPT 或 Cline 连接我们的远程 MCP 服务（<code>/api/mcp</code>）时，服务端<strong>仅接收一次性验证码（如 7F3K-92QX）以及 MCP 协议握手阶段客户端自动上报的 <code>clientInfo.name</code> 和 <code>clientInfo.version</code></strong>。verify 接口只接受验证码参数，不请求读取对话或文件。请不要把提示词、代码或文件内容放入验证码字段。MCP 客户端名称由客户端自行上报，连接徽章不代表官方身份、订阅或能力认证。
           </div>
 
           <section className="space-y-3 text-sm text-slate-300">
@@ -47,7 +47,7 @@ export default async function PrivacyPage() {
             </h2>
             <ul className="list-disc space-y-2 pl-5">
               <li>
-                <strong>AI 工具点亮验证（MCP）：</strong>一次性验证码使用时间、MCP 握手 <code>clientInfo</code>（客户端名称与版本号）、客户端协议版本及用于防暴力刷接口的单向哈希 IP（<code>SHA-256</code>，不存明文 IP）。
+                <strong>AI 工具点亮验证（MCP）：</strong>验证码的 SHA-256 摘要（不保存原码）、使用时间、MCP 握手 <code>clientInfo</code>（客户端名称与版本号）、客户端协议版本、User-Agent 及用于防暴力刷接口的单向哈希 IP（<code>SHA-256</code>，不存明文 IP）。
               </li>
               <li>
                 <strong>X（主账号 OAuth 2.0）：</strong>公开用户名、昵称、头像 URL，以及公开粉丝数、关注数、发帖数（权限范围：<code>tweet.read users.read offline.access</code>）。
@@ -59,7 +59,7 @@ export default async function PrivacyPage() {
                 <strong>LinkedIn（OpenID Connect）：</strong>仅使用官方 <em>Sign In with LinkedIn</em>（<code>openid profile email</code>）核验账号归属，绝不抓取任何 LinkedIn 页面数据。
               </li>
               <li>
-                <strong>GitHub（OAuth 最小权限）：</strong>仅申请公开只读权限（<code>read:user</code>），读取公开仓库星数、话题标签、公开贡献日历与合并进他人公开仓库的 PR 统计，绝不请求私有仓库权限（<code>repo</code>）。
+                <strong>GitHub（OAuth 最小权限）：</strong>使用空 scope 的公开只读授权，读取公开仓库星数、话题标签、公开贡献日历与合并进他人公开仓库的 PR 统计，绝不请求私有仓库权限（<code>repo</code>）。
               </li>
               <li>
                 <strong>Hugging Face（OAuth 2.0）：</strong>通过官方 <code>openid profile</code> 验证身份，并拉取公开模型、数据集、Spaces 的数量及公开下载量与点赞数。

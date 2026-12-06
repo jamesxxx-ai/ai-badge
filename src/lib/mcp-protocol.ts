@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import { z } from "zod";
 import { signPayload, verifySignedPayload } from "./crypto";
 import {
   VerificationError,
@@ -7,6 +8,7 @@ import {
 } from "./verification";
 
 export interface McpSessionMetadata {
+  purpose: "mcp-session";
   sid: string;
   clientName: string | null;
   clientVersion: string | null;
@@ -14,13 +16,12 @@ export interface McpSessionMetadata {
   iat: number;
 }
 
-const memorySessions = new Map<string, McpSessionMetadata>();
+export const MCP_SESSION_TTL_MS = 60 * 60 * 1000;
 
-const SUPPORTED_PROTOCOL_VERSIONS = [
+export const SUPPORTED_PROTOCOL_VERSIONS = [
   "2025-11-25",
   "2025-06-18",
   "2025-03-26",
-  "2024-11-05",
 ];
 
 export interface JsonRpcRequest {
@@ -44,10 +45,17 @@ export interface JsonRpcResponse {
 export function resolveMcpSessionHeader(
   headerValue: string | null | undefined
 ): McpSessionMetadata | null {
-  if (!headerValue) return null;
-  const signed = verifySignedPayload<McpSessionMetadata>(headerValue);
-  if (signed) return signed;
-  return memorySessions.get(headerValue) ?? null;
+  if (!headerValue || headerValue.length > 2048) return null;
+  const parsed = z.object({
+    purpose: z.literal("mcp-session"), sid: z.string().uuid(),
+    clientName: z.string().min(1).max(128), clientVersion: z.string().max(64),
+    protocolVersion: z.enum(["2025-11-25", "2025-06-18", "2025-03-26"]),
+    iat: z.number().finite(),
+  }).safeParse(verifySignedPayload<unknown>(headerValue));
+  if (!parsed.success) return null;
+  const age = Date.now() - parsed.data.iat;
+  if (age < -30_000 || age >= MCP_SESSION_TTL_MS) return null;
+  return parsed.data;
 }
 
 export function createMcpSessionToken(params: {
@@ -56,6 +64,7 @@ export function createMcpSessionToken(params: {
   protocolVersion: string;
 }): string {
   const payload: McpSessionMetadata = {
+    purpose: "mcp-session",
     sid: crypto.randomUUID(),
     clientName: params.clientName,
     clientVersion: params.clientVersion,
@@ -63,8 +72,6 @@ export function createMcpSessionToken(params: {
     iat: Date.now(),
   };
   const signed = signPayload(payload);
-  memorySessions.set(signed, payload);
-  memorySessions.set(payload.sid, payload);
   return signed;
 }
 
@@ -72,7 +79,8 @@ export const MCP_VERIFY_TOOL_DEFINITION = {
   name: "verify",
   title: "Verify AI Badge Tool Usage",
   description:
-    "使用一次性验证码点亮你在 AI Badge 个人主页上的 AI 工具徽章。本工具仅校验验证码并记录客户端握手名称与版本，绝不读取或收集任何对话上下文。",
+    "使用一次性验证码点亮你在 AI Badge 个人主页上的 AI 工具徽章。只提交验证码；服务端记录握手名称、版本和验证时间。客户端名称由客户端自行上报，不能证明官方身份、付费订阅或使用时长。",
+  annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   inputSchema: {
     type: "object",
     properties: {
@@ -102,18 +110,24 @@ export async function handleMcpJsonRpcMessage(
   // JSON-RPC notifications (no id) return null response body (202 Accepted)
   const isNotification = msg.id === undefined;
 
+  // Notifications never execute a write, including a tools/call without an id.
+  if (isNotification) return { response: null };
+
   if (msg.method === "initialize") {
-    const rawParams = (msg.params ?? {}) as {
-      protocolVersion?: string;
-      clientInfo?: { name?: string; version?: string };
-    };
+    const init = z.object({
+      protocolVersion: z.string().min(1).max(40),
+      capabilities: z.record(z.string(), z.unknown()),
+      clientInfo: z.object({ name: z.string().trim().min(1).max(128), version: z.string().max(64) }),
+    }).safeParse(msg.params);
+    if (!init.success) return { response: { jsonrpc: "2.0", id: msg.id ?? null, error: { code: -32602, message: "initialize requires protocolVersion, capabilities and clientInfo (name/version)" } } };
+    const rawParams = init.data;
     const requestedVersion = rawParams.protocolVersion ?? "2025-11-25";
     const negotiatedVersion = SUPPORTED_PROTOCOL_VERSIONS.includes(requestedVersion)
       ? requestedVersion
       : "2025-11-25";
 
     const clientName = rawParams.clientInfo?.name?.trim() || null;
-    const clientVersion = rawParams.clientInfo?.version?.trim() || null;
+    const clientVersion = rawParams.clientInfo.version.trim();
 
     const sessionToken = createMcpSessionToken({
       clientName,
@@ -133,7 +147,7 @@ export async function handleMcpJsonRpcMessage(
           },
           serverInfo: {
             name: "ai-badge",
-            version: "0.1.0",
+            version: "0.2.0",
           },
           instructions:
             "Use the `verify` tool with the one-time verification code from AI Badge (e.g. 7F3K-92QX) to verify your AI tool usage.",
@@ -160,6 +174,8 @@ export async function handleMcpJsonRpcMessage(
           },
     };
   }
+
+  if (!context.session) return { response: { jsonrpc: "2.0", id: msg.id ?? null, error: { code: -32000, message: "Initialize an MCP session before calling tools." } } };
 
   if (msg.method === "tools/list") {
     return {
@@ -213,28 +229,18 @@ export async function handleMcpJsonRpcMessage(
       };
     }
 
-    const codeArg =
-      typeof rawParams.arguments?.code === "string"
-        ? rawParams.arguments.code
-        : "";
-
-    // Prefer handshake clientInfo; fall back to stateless _meta.clientInfo or User-Agent
-    const fallbackClient =
-      rawParams._meta?.clientInfo?.name ||
-      (context.userAgent ? context.userAgent.split(" ")[0] : null);
-
-    const clientName = context.session?.clientName ?? fallbackClient ?? null;
-    const clientVersion =
-      context.session?.clientVersion ??
-      rawParams._meta?.clientInfo?.version ??
-      null;
+    const args = z.object({ code: z.string().min(1).max(32) }).strict().safeParse(rawParams.arguments);
+    if (!args.success) return { response: { jsonrpc: "2.0", id: msg.id ?? null, error: { code: -32602, message: "verify accepts only a code string" } } };
+    const codeArg = args.data.code;
+    const clientName = context.session.clientName;
+    const clientVersion = context.session.clientVersion;
 
     try {
       const result = await verifyToolCodeViaMcp(context.store, {
         rawCode: codeArg,
         clientName,
         clientVersion,
-        protocolVersion: context.session?.protocolVersion ?? "stateless",
+        protocolVersion: context.session.protocolVersion,
         userAgent: context.userAgent,
         ip: context.ip,
         now: context.now,
@@ -272,6 +278,7 @@ export async function handleMcpJsonRpcMessage(
                 text: `❌ 验证失败：${errMessage}`,
               },
             ],
+            structuredContent: { success: false, errorCode: err instanceof VerificationError ? err.code : "SERVER_ERROR" },
             isError: true,
           },
         },

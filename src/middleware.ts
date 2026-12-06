@@ -2,8 +2,17 @@ import { NextRequest, NextResponse } from "next/server";
 import { isPublicPreview } from "./lib/deployment-mode";
 
 export function middleware(request: NextRequest) {
-  if (!isPublicPreview()) return NextResponse.next();
   const path = request.nextUrl.pathname;
+  if (!isPublicPreview()) {
+    const cookieMutation = /^\/api\/(me|admin)(\/|$)/.test(path) || ["/api/auth/logout", "/api/auth/dev-login"].includes(path);
+    if (cookieMutation && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
+      const expectedOrigin = process.env.NEXT_PUBLIC_APP_URL ? new URL(process.env.NEXT_PUBLIC_APP_URL).origin : request.nextUrl.origin;
+      if (request.headers.get("origin") !== expectedOrigin) {
+        return NextResponse.json({ error: "请求来源无效，请刷新页面后重试。" }, { status: 403 });
+      }
+    }
+    return NextResponse.next();
+  }
   if (path === "/dashboard") {
     return NextResponse.redirect(new URL("/try", request.url));
   }

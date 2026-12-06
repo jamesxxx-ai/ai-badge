@@ -1,6 +1,9 @@
 import crypto from "crypto";
 
 function getEncryptionKey(): Buffer {
+  if (process.env.NODE_ENV === "production" && (!process.env.TOKEN_ENCRYPTION_KEY || process.env.TOKEN_ENCRYPTION_KEY.length < 32 || process.env.TOKEN_ENCRYPTION_KEY === "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")) {
+    throw new Error("TOKEN_ENCRYPTION_KEY must contain at least 32 random characters in production");
+  }
   const raw =
     process.env.TOKEN_ENCRYPTION_KEY ||
     process.env.APP_SECRET ||
@@ -13,6 +16,9 @@ function getEncryptionKey(): Buffer {
 }
 
 function getSigningSecret(): string {
+  if (process.env.NODE_ENV === "production" && (!process.env.APP_SECRET || process.env.APP_SECRET.length < 32 || process.env.APP_SECRET.includes("please-change"))) {
+    throw new Error("APP_SECRET must be configured with at least 32 random characters in production");
+  }
   return (
     process.env.APP_SECRET ||
     process.env.TOKEN_ENCRYPTION_KEY ||
@@ -81,7 +87,7 @@ export function signPayload<T extends object>(data: T): string {
 }
 
 export function verifySignedPayload<T>(token: string): T | null {
-  if (!token || !token.includes(".")) return null;
+  if (!token || token.split(".").length !== 2) return null;
   const [encoded, sig] = token.split(".");
   if (!encoded || !sig) return null;
   const expectedSig = crypto

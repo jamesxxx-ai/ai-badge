@@ -7,7 +7,7 @@ import {
   type VerificationStore,
   type StoredVerificationCode,
 } from "../src/lib/verification";
-import { resetRateLimitBuckets } from "../src/lib/rate-limit";
+import { checkRateLimit, resetRateLimitBuckets } from "../src/lib/rate-limit";
 import {
   calculateActivityScore,
   computeStreakAnd30d,
@@ -63,6 +63,8 @@ function createInMemoryVerificationStore(): VerificationStore & {
 
   return {
     lights,
+    async rateLimit(options) { return checkRateLimit(options); },
+    async recordRejectedClient() {},
     async findToolByIdOrSlug(idOrSlug: string) {
       return (
         tools.find((t) => t.id === idOrSlug || t.slug === idOrSlug) ?? null
@@ -208,28 +210,12 @@ describe("AI Badge Verification Engine (Generation, Expiry, Single-Use, Rate Lim
     });
   });
 
-  it("still lights up tool when clientInfo mismatches, while marking needsReview=true", async () => {
+  it("rejects mismatched clients without consuming the code or lighting a badge", async () => {
     const store = createInMemoryVerificationStore();
-    const t0 = new Date("2026-12-05T10:00:00.000Z");
-
-    const issued = await issueToolVerificationCode(store, {
-      userId: "u1",
-      toolIdOrSlug: "cursor",
-      now: t0,
-    });
-
-    const res = await verifyToolCodeViaMcp(store, {
-      rawCode: issued.code,
-      clientName: "mcporter",
-      clientVersion: "0.7.3",
-      now: new Date(t0.getTime() + 3_000),
-    });
-
-    expect(res.success).toBe(true);
-    expect(res.tier).toBe("SEMI_VERIFIED");
-    expect(res.matchedExpectedClient).toBe(false);
-    expect(res.needsReview).toBe(true);
-    expect(store.lights.get("u1:tool-cursor")?.needsReview).toBe(true);
+    const issued = await issueToolVerificationCode(store, { userId: "u1", toolIdOrSlug: "cursor" });
+    await expect(verifyToolCodeViaMcp(store, { rawCode: issued.code, clientName: "mcporter" })).rejects.toMatchObject({ code: "CLIENT_MISMATCH" });
+    expect(store.lights.size).toBe(0);
+    expect((await verifyToolCodeViaMcp(store, { rawCode: issued.code, clientName: "cursor-vscode" })).success).toBe(true);
   });
 
   it("updates only lastVerifiedAt when re-verifying the same tool with a new code", async () => {

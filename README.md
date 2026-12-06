@@ -4,6 +4,7 @@
 
 - `/`：产品首页与合成示例。
 - `/u/alexchen`：可分享的完整示例名片与 OG 图片。
+- `/verify`：MCP 工具选择、接入配置与验证入口；体验模式明确显示尚未开放在线验证。
 - `/try`：在当前页面试填昵称、简介、城市，选择工具和展示模块。输入不上传、不保存，刷新后重置；分享按钮复制网站首页，不包含试填内容。
 - 所有示例数字与验证状态都显式标记为合成数据。真实账号绑定、MCP 验证、管理及数据写入 API 在体验模式下不可用。
 - `/dashboard` 在体验模式跳转到 `/try`；未知用户返回 404。
@@ -42,7 +43,7 @@ npm run quickstart
 1. 检查并安装依赖（若无 `node_modules`）与生成 Prisma Client；
 2. 若根目录不存在 `.env`，自动生成带随机安全密钥（AES-256-GCM 令牌加密密钥与会话签名密钥）的 `.env`；
 3. 启动内置本地 PostgreSQL 服务并执行 `prisma db push` 创建全部数据表；
-4. 写入 7 款初始可配置 AI 工具清单、AI/MCP 仓库识别规则与示例用户卡片（`@alexchen`）；
+4. 写入 7 款初始工具与 AI/MCP 仓库规则；示例 `/u/alexchen` 来自显式标注的合成数据，不创建生产示例账号；
 5. 启动 Next.js 服务：[http://localhost:3000](http://localhost:3000)。
 
 ### 常用命令一览
@@ -60,7 +61,7 @@ npm run quickstart
 ## 二、核心页面与路由导航
 
 - **首页**：`http://localhost:3000` — 一句话价值主张、三级可信度说明、X OAuth 登录入口（含本地免密钥快捷登录通道）及完整可交互示例卡片
-- **编辑与验证台**：`http://localhost:3000/dashboard` — 工具 MCP 实时扫码/指令点亮、五大平台绑定/解绑/公开控制、自述履历编辑、一键删号清除全部数据
+- **编辑与验证台**：`http://localhost:3000/dashboard` — 工具 MCP 验证指令点亮、五大平台绑定/解绑/公开控制、自述履历编辑、一键删号清除全部数据
 - **公开个人主页**：`http://localhost:3000/u/alexchen`（或 `/u/你的用户名`） — 公开卡片、透明公式面板、综合/仅 GitHub 热力图切换、一键分享到 X
 - **动态 Open Graph 分享大图**：`http://localhost:3000/u/alexchen/opengraph-image` — 动态生成的 `1200×630` PNG 预览卡片（含头像、星数、点亮工具、活跃度分数与缩略热力图）
 - **隐私与安全说明页**：`http://localhost:3000/privacy` — 明确承诺零对话内容收集、AES-256-GCM 令牌加密与最小权限清单
@@ -78,11 +79,11 @@ npm run quickstart
 | `APP_SECRET` | 是 | 至少 32 字节随机字符串，用于 OAuth PKCE State 与无状态 MCP Session 签名 |
 | `TOKEN_ENCRYPTION_KEY` | 是 | 64 位十六进制（32 字节）密钥，用于所有第三方平台 OAuth Token 的 **AES-256-GCM** 落库加密 |
 | `ENABLE_DEV_AUTH` | 否 | 本地开发设为 `"true"` 开启免 OAuth 快捷体验登录及公开 GitHub/HF 用户名直连同步；生产环境请设为 `"false"` |
-| `ADMIN_USERNAMES` | 否 | 逗号分隔的后台管理员用户名列表，默认 `"alexchen,admin"` |
+| `ADMIN_USER_IDS` | 否 | 显式管理员用户 ID 列表；默认无人，用户名不能授予管理员权限 |
 | `X_CLIENT_ID` / `X_CLIENT_SECRET` | 生产必填 | X (Twitter) OAuth 2.0 客户端凭证 |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | 按需 | Google OAuth 2.0 凭证（用于读取本人 YouTube 频道统计） |
 | `LINKEDIN_CLIENT_ID` / `LINKEDIN_CLIENT_SECRET` | 按需 | LinkedIn OpenID Connect 凭证 |
-| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | 按需 | GitHub OAuth App 凭证（最小权限 `read:user`） |
+| `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | 按需 | GitHub OAuth App 凭证（空 scope，仅公开只读） |
 | `GITHUB_PUBLIC_TOKEN` | 可选 | 可选只读 GitHub PAT，用于在未绑定个人 OAuth 时提升公共 GraphQL API 限额 |
 | `HF_CLIENT_ID` / `HF_CLIENT_SECRET` | 按需 | Hugging Face OAuth App 凭证 |
 | `CRON_SECRET` | 生产推荐 | Vercel Cron 每日定时刷新 `/api/cron/refresh` 的 Bearer 鉴权密钥 |
@@ -122,7 +123,7 @@ npm run quickstart
 2. 填写：
    - **Homepage URL**：`<BASE_URL>`
    - **Authorization callback URL**：`<BASE_URL>/api/auth/oauth/github/callback`
-3. 将 Client ID 与生成的 Client Secret 填入 `GITHUB_CLIENT_ID` 和 `GITHUB_CLIENT_SECRET`（系统仅申请 `read:user` 最小公开只读权限，不申请 `repo` 私有代码权限）。
+3. 将 Client ID 与生成的 Client Secret 填入 `GITHUB_CLIENT_ID` 和 `GITHUB_CLIENT_SECRET`（系统使用空 scope，仅公开只读权限，不申请 `repo` 私有代码权限）。
 
 ### 5. Hugging Face — 模型、数据集与 Spaces 验证
 1. 打开 [Hugging Face Settings -> Connected Apps](https://huggingface.co/settings/connected-applications)，点击 **Create a new OAuth App**。
@@ -135,28 +136,19 @@ npm run quickstart
 ## 五、远程 MCP 服务地址与各 AI 工具实测结果及接入步骤
 
 ### 远程 MCP 服务端点
-- **标准 Streamable HTTP 端点（推荐，符合最新 MCP 规范 `2025-11-25` 及无状态调用）**：
-  ```text
-  http://localhost:3000/api/mcp
-  ```
-  （线上部署后为 `https://<你的域名>/api/mcp`）
-- **传统 HTTP+SSE 兼容端点（供旧版客户端或 `mcp-remote` 桥接使用）**：
-  ```text
-  http://localhost:3000/api/mcp/sse
-  ```
-- **暴露工具**：`verify(code: string)` — 仅校验 10 分钟一次性验证码并记录握手阶段客户端上报的 `clientInfo.name` 与 `clientInfo.version`，**不读取或收集任何对话内容**。
 
-### 各 AI 工具外部远程 MCP 连接支持度与实测汇总
+使用 `https://<域名>/api/mcp`（本地 `http://127.0.0.1:3124/api/mcp`）。协议支持 `2025-11-25`、`2025-06-18`、`2025-03-26`，采用单条 JSON-RPC + JSON 响应的 Streamable HTTP。客户端必须先 `initialize`，后续附带签名 `Mcp-Session-Id`；会话有效期 1 小时。GET/DELETE 返回 405；不提供长连接事件流。旧 `/api/mcp/sse`、`/api/mcp/messages` 返回 410，请升级客户端连接配置。
 
-| 工具 | 外部远程 HTTP MCP 支持情况 | 协议 / 配置键差异 | 握手上报 `clientInfo.name` | 实测结论与注意事项 |
-| :--- | :--- | :--- | :--- | :--- |
-| **Gemini CLI** | ✅ 原生支持直连 | `~/.gemini/settings.json` 使用 **`"httpUrl"`**（或 `gemini mcp add --transport http`） | `gemini-cli-mcp-client` | **本机真机实测通过**（v0.32.1）：`gemini mcp list` 显示 `✓ ai-badge - Connected`，调用 `verify` 成功点亮且无需复核 |
-| **Cursor** | ✅ 原生支持直连 | `~/.cursor/mcp.json` 使用 **`"url"`** | `cursor-vscode` | Streamable HTTP 协议实测通过；同样支持通过 `mcporter` 外部调用（触发不一致「待复核」流转实测通过） |
-| **Claude (Claude Code / Desktop / Web)** | ✅ 支持（CLI 直连 / Web Connectors / Desktop 桥接） | Claude Code：`claude mcp add --transport http`；Desktop 旧版可用 `npx mcp-remote` | `claude-code` / `claude-ai` / `Claude Desktop` | Streamable HTTP 握手与 `verify` 调用实测通过；Claude.ai Web 端要求公网 HTTPS 地址 |
-| **Cline** | ✅ 原生支持直连 | 必须显式指定 **`"type": "streamableHttp"`** + `"url"` | `cline` | 同时实测通过 Streamable HTTP (`/api/mcp`) 与传统 SSE (`/api/mcp/sse`) 双通道 |
-| **Codex CLI** | ✅ 支持直连 | `~/.codex/config.toml` 中 `[mcp_servers.ai-badge]` 配置 `url = "..."` | `codex-cli` / `codex-mcp-client` | 支持 Streamable HTTP 远程工具发现与调用 |
-| **Windsurf** | ✅ 原生支持直连 | `~/.codeium/windsurf/mcp_config.json` 必须写 **`"serverUrl"`**（写 `url` 无效） | `windsurf-client` | 配置键名与其他工具不同，已在页面弹窗内置专属片段提示 |
-| **ChatGPT** | ⚠️ 仅支持公网 HTTPS | Settings -> Connectors -> Custom MCP Connector | `chatgpt` / `openai-mcp` | 由 OpenAI 云端发起请求，**无法直连本地 `http://localhost:3000`**；本地验证需配合 Cloudflare Tunnel / ngrok 暴露 HTTPS URL |
+唯一写入工具是 `verify({code})`。验证码通过登录用户的网页生成，10 分钟有效，重新生成使同工具旧码失效。数据库仅保存摘要；消费验证码、点亮和更新活动计数在同一事务中完成。通知不会执行写入。客户端名称不匹配时返回错误、不消费验证码、不点亮，可在正确客户端重试。
+
+**证据边界**：名称由 MCP 客户端自行上报，可被仿冒；徽章只代表一次 MCP 连接与验证码调用，不代表官方身份、付费订阅、使用时长或熟练程度。
+
+### 本版本验收（2026-12-06）
+
+- 已安装的 **Codex CLI 0.171.0-alpha.13.2**：完成 initialize、真实 verify 调用、网页自动点亮、独立主页持久化显示；上报 `codex-mcp-client`。
+- **MCP TypeScript SDK**：自动检查握手、错配拒绝、并发防重放、过期、重新验证保留隐私设置及数据库限流。SDK 测试显式模拟 clientInfo，不当作对应品牌客户端实测。
+- Cursor、Claude、Gemini CLI、Windsurf、ChatGPT、Cline：保留接入指南，**本版本尚未逐个实测**；不沿用旧版未经复核的通过结论。
+- 生产 OAuth 授权及公网 MCP：须在环境配置后另外验收，不能由本地测试推定。
 
 ### 各工具具体接入步骤
 
@@ -184,7 +176,7 @@ npm run quickstart
     "mcpServers": {
       "ai-badge": {
         "command": "npx",
-        "args": ["-y", "mcp-remote", "http://localhost:3000/api/mcp/sse", "--allow-http"]
+        "args": ["-y", "mcp-remote", "http://localhost:3000/api/mcp", "--allow-http"]
       }
     }
   }
@@ -237,9 +229,9 @@ url = "http://localhost:3000/api/mcp"
 }
 ```
 
-#### 7. ChatGPT (Plus / Pro / Team Developer Mode)
+#### 7. ChatGPT（支持自定义 MCP 的账号）
 1. 将本项目部署至 Vercel（获得 `https://...` 地址）或本地执行 `cloudflared tunnel --url http://localhost:3000`。
-2. 在 ChatGPT **Settings -> Connectors -> Create** 填入 `https://<你的公网域名>/api/mcp`。
+2. 在当前客户端支持的自定义 MCP 设置中填入 `https://<你的公网域名>/api/mcp`。
 3. 在对话中启用该 Connector 并粘贴页面生成的验证指令。
 
 ---

@@ -1,139 +1,82 @@
 import { NextRequest, NextResponse } from "next/server";
-import {
-  handleMcpJsonRpcMessage,
-  type JsonRpcRequest,
-  resolveMcpSessionHeader,
-} from "@/lib/mcp-protocol";
+import { z } from "zod";
+import { handleMcpJsonRpcMessage, resolveMcpSessionHeader, SUPPORTED_PROTOCOL_VERSIONS } from "@/lib/mcp-protocol";
 import { prismaVerificationStore } from "@/lib/verification-prisma";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+const MAX_BODY_BYTES = 16_384;
+const envelope = z.object({
+  jsonrpc: z.literal("2.0"), id: z.union([z.string().max(128), z.number().finite()]).optional(),
+  method: z.string().min(1).max(128), params: z.record(z.string(), z.unknown()).optional(),
+}).strict();
 
-const CORS_HEADERS: Record<string, string> = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers":
-    "Content-Type, Accept, Authorization, Mcp-Session-Id, MCP-Protocol-Version",
-  "Access-Control-Expose-Headers": "Mcp-Session-Id, MCP-Protocol-Version",
-};
-
-export async function OPTIONS() {
-  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
+function headers(req: NextRequest) {
+  const h: Record<string, string> = { "Cache-Control": "no-store", "Vary": "Origin", "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version", "Access-Control-Expose-Headers": "Mcp-Session-Id, MCP-Protocol-Version" };
+  const origin = req.headers.get("origin");
+  if (origin) h["Access-Control-Allow-Origin"] = origin;
+  return h;
 }
-
+function allowedOrigin(req: NextRequest) {
+  const origin = req.headers.get("origin");
+  if (!origin) return true; // Native MCP clients do not send a browser Origin.
+  const allowed = [process.env.NEXT_PUBLIC_APP_URL || req.nextUrl.origin, ...(process.env.MCP_ALLOWED_ORIGINS || "").split(",")];
+  return allowed.some(value => { try { return new URL(value.trim()).origin === origin; } catch { return false; } });
+}
+function failure(req: NextRequest, status: number, code: number, message: string) {
+  return NextResponse.json({ jsonrpc: "2.0", id: null, error: { code, message } }, { status, headers: status === 403 ? { "Cache-Control": "no-store" } : headers(req) });
+}
+export async function OPTIONS(req: NextRequest) {
+  if (!allowedOrigin(req)) return failure(req, 403, -32000, "Origin not allowed");
+  return new NextResponse(null, { status: 204, headers: headers(req) });
+}
 export async function POST(req: NextRequest) {
+  if (!allowedOrigin(req)) return failure(req, 403, -32000, "Origin not allowed");
+  if (req.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") return failure(req, 415, -32600, "Content-Type must be application/json");
+  const accept = req.headers.get("accept") || "";
+  if (!accept.includes("application/json") || !accept.includes("text/event-stream")) return failure(req, 406, -32600, "Accept must include application/json and text/event-stream");
+  const version = req.headers.get("mcp-protocol-version");
+  if (version && !SUPPORTED_PROTOCOL_VERSIONS.includes(version)) return failure(req, 400, -32600, "Unsupported MCP-Protocol-Version");
   let body: unknown;
   try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json(
-      {
-        jsonrpc: "2.0",
-        id: null,
-        error: { code: -32700, message: "Parse error: invalid JSON body" },
-      },
-      { status: 400, headers: CORS_HEADERS }
-    );
-  }
-
-  const sessionHeader =
-    req.headers.get("mcp-session-id") || req.headers.get("Mcp-Session-Id");
-  let currentSession = resolveMcpSessionHeader(sessionHeader);
-
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    req.headers.get("x-real-ip") ||
-    "127.0.0.1";
-  const userAgent = req.headers.get("user-agent") || null;
-
-  const isBatch = Array.isArray(body);
-  const messages: JsonRpcRequest[] = isBatch
-    ? (body as JsonRpcRequest[])
-    : [body as JsonRpcRequest];
-
-  let issuedSessionToken: string | undefined;
-  const responses = [];
-
-  for (const msg of messages) {
-    if (!msg || msg.jsonrpc !== "2.0" || typeof msg.method !== "string") {
-      responses.push({
-        jsonrpc: "2.0",
-        id: (msg as { id?: string | number | null })?.id ?? null,
-        error: { code: -32600, message: "Invalid JSON-RPC 2.0 request" },
-      });
-      continue;
+    const reader = req.body?.getReader();
+    if (!reader) return failure(req, 400, -32700, "Empty request body");
+    const chunks: Uint8Array[] = []; let bytes = 0;
+    while (true) {
+      const { done, value } = await reader.read(); if (done) break;
+      bytes += value.byteLength;
+      if (bytes > MAX_BODY_BYTES) { await reader.cancel(); return failure(req, 413, -32600, "Request too large"); }
+      chunks.push(value);
     }
-
+    body = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  } catch { return failure(req, 400, -32700, "Invalid JSON"); }
+  const parsed = envelope.safeParse(body);
+  if (!parsed.success) return failure(req, 400, -32600, "Expected one valid JSON-RPC request or notification; batches are not supported");
+  const msg = parsed.data;
+  const sessionHeader = req.headers.get("mcp-session-id");
+  try {
+    const session = resolveMcpSessionHeader(sessionHeader);
+    if (sessionHeader && !session) return failure(req, 404, -32000, "MCP session expired or invalid; initialize again");
+    if (msg.method !== "initialize" && !session) return failure(req, 400, -32000, "Initialize first and include Mcp-Session-Id");
+    if (session && msg.method === "initialize") return failure(req, 400, -32600, "Initialize without an existing session header");
+    if (session && version && session.protocolVersion !== version) return failure(req, 400, -32600, "Protocol version differs from the initialized session");
+    if (msg.method === "initialize" && msg.id === undefined) return failure(req, 400, -32600, "initialize requires a request id");
     const { response, newSessionToken } = await handleMcpJsonRpcMessage(msg, {
-      store: prismaVerificationStore,
-      session: currentSession,
-      userAgent,
-      ip,
+      store: prismaVerificationStore, session,
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
+      userAgent: req.headers.get("user-agent")?.slice(0, 255),
     });
-
-    if (newSessionToken) {
-      issuedSessionToken = newSessionToken;
-      currentSession = resolveMcpSessionHeader(newSessionToken);
-    }
-
-    if (response !== null) {
-      responses.push(response);
-    }
+    const h = headers(req);
+    if (newSessionToken) h["Mcp-Session-Id"] = newSessionToken;
+    if (!response) return new NextResponse(null, { status: 202, headers: h });
+    return NextResponse.json(response, { headers: h });
+  } catch {
+    return failure(req, 503, -32603, "Verification service unavailable; retry later");
   }
-
-  const headers: Record<string, string> = {
-    ...CORS_HEADERS,
-  };
-  if (issuedSessionToken) {
-    headers["Mcp-Session-Id"] = issuedSessionToken;
-  } else if (sessionHeader) {
-    headers["Mcp-Session-Id"] = sessionHeader;
-  }
-
-  // Notifications-only request -> 202 Accepted with empty body per Streamable HTTP spec
-  if (responses.length === 0) {
-    return new NextResponse(null, { status: 202, headers });
-  }
-
-  const payload = isBatch ? responses : responses[0];
-  return NextResponse.json(payload, { status: 200, headers });
 }
-
+// No server-initiated events or process-local streams: safe across serverless instances.
 export async function GET(req: NextRequest) {
-  const accept = req.headers.get("accept") || "";
-  if (accept.includes("text/event-stream")) {
-    const encoder = new TextEncoder();
-    const stream = new ReadableStream({
-      start(controller) {
-        controller.enqueue(encoder.encode(": ai-badge streamable-http ready\n\n"));
-      },
-    });
-    return new NextResponse(stream, {
-      status: 200,
-      headers: {
-        ...CORS_HEADERS,
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache, no-transform",
-        Connection: "keep-alive",
-      },
-    });
-  }
-
-  return NextResponse.json(
-    {
-      name: "ai-badge",
-      version: "0.1.0",
-      transport: "MCP Streamable HTTP (2025-11-25 / Stateless compatible)",
-      endpoint: "/api/mcp",
-      legacySseEndpoint: "/api/mcp/sse",
-      tools: ["verify"],
-      privacyNotice:
-        "This MCP server ONLY validates one-time verification codes and handshake clientInfo (name/version). Zero conversation content is ever transmitted or stored.",
-    },
-    { status: 200, headers: CORS_HEADERS }
-  );
+  if (!allowedOrigin(req)) return failure(req, 403, -32000, "Origin not allowed");
+  return new NextResponse(null, { status: 405, headers: { ...headers(req), Allow: "POST, OPTIONS" } });
 }
-
-export async function DELETE() {
-  return new NextResponse(null, { status: 204, headers: CORS_HEADERS });
-}
+export const DELETE = GET;

@@ -4,6 +4,7 @@ import { fetchExternalJson } from "../http-client";
 import { syncGithubForUser } from "./github";
 import { syncHuggingFaceForUser } from "./huggingface";
 import type { AccountProvider } from "@prisma/client";
+import { randomBytes } from "crypto";
 
 export type OAuthProviderSlug = "x" | "youtube" | "linkedin" | "github" | "huggingface";
 
@@ -37,17 +38,18 @@ export function isProviderConfigured(provider: OAuthProviderSlug): boolean {
 export function buildOAuthAuthorizeUrl(params: {
   provider: OAuthProviderSlug;
   userId?: string;
-}): { authorizeUrl: string; signedState: string } {
+}): { authorizeUrl: string; signedState: string; privateState: string } {
   const redirectUri = `${getAppBaseUrl()}/api/auth/oauth/${params.provider}/callback`;
   const pkce = generatePkcePair();
   const statePayload: OAuthStatePayload = {
     provider: params.provider,
-    nonce: Math.random().toString(36).slice(2),
+    nonce: randomBytes(32).toString("base64url"),
     codeVerifier: pkce.codeVerifier,
     userId: params.userId,
     iat: Date.now(),
   };
-  const signedState = signPayload(statePayload);
+  const signedState = signPayload({ provider: statePayload.provider, nonce: statePayload.nonce, iat: statePayload.iat });
+  const privateState = encryptSecret(JSON.stringify({ ...statePayload, signedState }));
 
   switch (params.provider) {
     case "x": {
@@ -59,7 +61,7 @@ export function buildOAuthAuthorizeUrl(params: {
       u.searchParams.set("state", signedState);
       u.searchParams.set("code_challenge", pkce.codeChallenge);
       u.searchParams.set("code_challenge_method", "S256");
-      return { authorizeUrl: u.toString(), signedState };
+      return { authorizeUrl: u.toString(), signedState, privateState };
     }
     case "youtube": {
       const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
@@ -73,7 +75,7 @@ export function buildOAuthAuthorizeUrl(params: {
       u.searchParams.set("access_type", "offline");
       u.searchParams.set("prompt", "consent");
       u.searchParams.set("state", signedState);
-      return { authorizeUrl: u.toString(), signedState };
+      return { authorizeUrl: u.toString(), signedState, privateState };
     }
     case "linkedin": {
       // Official "Sign In with LinkedIn using OpenID Connect" — minimal scope, zero scraping
@@ -83,16 +85,18 @@ export function buildOAuthAuthorizeUrl(params: {
       u.searchParams.set("redirect_uri", redirectUri);
       u.searchParams.set("scope", "openid profile email");
       u.searchParams.set("state", signedState);
-      return { authorizeUrl: u.toString(), signedState };
+      return { authorizeUrl: u.toString(), signedState, privateState };
     }
     case "github": {
-      // Minimal permission: read:user (read-only public user profile & public repositories)
+      // Empty scope requests public read-only access; no private repositories or email.
       const u = new URL("https://github.com/login/oauth/authorize");
       u.searchParams.set("client_id", process.env.GITHUB_CLIENT_ID || "");
       u.searchParams.set("redirect_uri", redirectUri);
-      u.searchParams.set("scope", "read:user");
+      u.searchParams.set("scope", "");
+      u.searchParams.set("code_challenge", pkce.codeChallenge);
+      u.searchParams.set("code_challenge_method", "S256");
       u.searchParams.set("state", signedState);
-      return { authorizeUrl: u.toString(), signedState };
+      return { authorizeUrl: u.toString(), signedState, privateState };
     }
     case "huggingface": {
       const u = new URL("https://huggingface.co/oauth/authorize");
@@ -103,16 +107,20 @@ export function buildOAuthAuthorizeUrl(params: {
       u.searchParams.set("state", signedState);
       u.searchParams.set("code_challenge", pkce.codeChallenge);
       u.searchParams.set("code_challenge_method", "S256");
-      return { authorizeUrl: u.toString(), signedState };
+      return { authorizeUrl: u.toString(), signedState, privateState };
     }
   }
 }
 
-export function parseOAuthState(stateToken: string): OAuthStatePayload | null {
+export function parseOAuthState(stateToken: string, encryptedCookie: string): OAuthStatePayload | null {
+  let privateState: OAuthStatePayload & { signedState: string };
+  try { privateState = JSON.parse(decryptSecret(encryptedCookie)); } catch { return null; }
+  if (privateState.signedState !== stateToken) return null;
   const parsed = verifySignedPayload<OAuthStatePayload>(stateToken);
   if (!parsed) return null;
-  if (Date.now() - parsed.iat > 15 * 60 * 1000) return null;
-  return parsed;
+  if (!Number.isFinite(parsed.iat) || parsed.iat > Date.now() + 30_000 || Date.now() - parsed.iat > 15 * 60 * 1000) return null;
+  if (privateState.provider !== parsed.provider || privateState.nonce !== parsed.nonce) return null;
+  return privateState;
 }
 
 export async function exchangeOAuthCodeAndFetchProfile(params: {
@@ -308,8 +316,11 @@ export async function exchangeOAuthCodeAndFetchProfile(params: {
       const tokenResp = await fetchExternalJson<{
         access_token: string;
         scope?: string;
+        refresh_token?: string;
+        expires_in?: number;
       }>("https://github.com/login/oauth/access_token", {
         method: "POST",
+        retries: 0,
         headers: {
           Accept: "application/json",
           "Content-Type": "application/json",
@@ -318,10 +329,14 @@ export async function exchangeOAuthCodeAndFetchProfile(params: {
           client_id: process.env.GITHUB_CLIENT_ID || "",
           client_secret: process.env.GITHUB_CLIENT_SECRET || "",
           code: params.code,
+          code_verifier: params.codeVerifier,
           redirect_uri: redirectUri,
         }),
       });
 
+      if (!tokenResp.access_token || (tokenResp.scope || "").split(/[ ,]+/).filter(Boolean).some(s => s !== "offline_access")) {
+        throw new Error("GitHub authorization must grant public read-only access only");
+      }
       const ghUser = await fetchExternalJson<{
         id: number;
         login: string;
@@ -343,9 +358,9 @@ export async function exchangeOAuthCodeAndFetchProfile(params: {
         avatarUrl: ghUser.avatar_url,
         profileUrl: ghUser.html_url,
         accessToken: tokenResp.access_token,
-        refreshToken: null,
-        expiresIn: null,
-        scopes: tokenResp.scope ?? "read:user",
+        refreshToken: tokenResp.refresh_token ?? null,
+        expiresIn: tokenResp.expires_in ?? null,
+        scopes: tokenResp.scope ?? "",
         metrics: {},
       };
     }

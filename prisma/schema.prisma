@@ -175,7 +175,7 @@ model ToolLightRecord {
 
 model VerificationCode {
   id                    String    @id @default(cuid())
-  code                  String    @unique
+  code                  String    @unique // SHA-256 digest; raw codes are never persisted
   userId                String
   toolId                String
   expiresAt             DateTime
@@ -351,4 +351,12 @@ model OrcidWorkSnapshot {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, putCode])
+}
+
+// Fixed-window limits shared by all serverless instances. No raw IP addresses.
+model VerificationRateBucket {
+  key       String   @id
+  count     Int      @default(1)
+  expiresAt DateTime
+  @@index([expiresAt])
 }

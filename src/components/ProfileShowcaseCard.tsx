@@ -231,7 +231,7 @@ export function ProfileShowcaseCard({
                 AI 工具点亮墙
               </h2>
               <p className="text-xs text-slate-400">
-                分三档呈现：全亮（官方授权预留） · 半亮（远程 MCP 握手验证码核验） · 灰色轮廓（自述）
+                分三档呈现：全亮（官方授权预留） · MCP 连接（客户端上报） · 灰色轮廓（自述）
               </p>
             </div>
             <div className="flex items-center gap-3 text-[11px] text-slate-400">
@@ -239,7 +239,7 @@ export function ProfileShowcaseCard({
                 <span className="h-2 w-2 rounded-full bg-emerald-400" /> 全亮
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-cyan-400" /> 半亮(MCP)
+                <span className="h-2 w-2 rounded-full bg-cyan-400" /> MCP 连接
               </span>
               <span className="inline-flex items-center gap-1">
                 <span className="h-2 w-2 rounded-full border border-dashed border-slate-500" />{" "}
@@ -321,8 +321,8 @@ export function ProfileShowcaseCard({
                         updatedAt={item.lastVerifiedAt || item.firstLitAt}
                         extraNote={
                           isSemi && item.needsReview
-                            ? "提示：握手 clientInfo 与所选工具默认特征不一致，已标记后台待复核"
-                            : null
+                            ? "历史记录：客户端名称不匹配，待复核，不应视为匹配的连接证据。"
+                            : isSemi ? "客户端名称自行上报，不代表官方身份、付费订阅或使用时长认证。" : null
                         }
                         compact
                       />

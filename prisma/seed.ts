@@ -53,6 +53,11 @@ async function main() {
     update: {},
   });
 
+  if (process.env.NODE_ENV === "production" || process.env.SEED_LOCAL_DEMO !== "true") {
+    console.log("Tool catalog ready; no synthetic accounts created.");
+    return;
+  }
+
   // 3. Seed realistic showcase user (@alexchen) if not present yet
   const existingShowcase = await prisma.user.findUnique({
     where: { username: "alexchen" },

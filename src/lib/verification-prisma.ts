@@ -1,4 +1,6 @@
 import { prisma } from "./db";
+import type { Prisma } from "@prisma/client";
+import { sha256Hex } from "./crypto";
 import {
   calculateActivityScore,
   computeStreakAnd30d,
@@ -6,12 +8,12 @@ import {
 } from "./activity";
 import type { VerificationStore } from "./verification";
 
-export async function recomputeUserActivityInDb(userId: string) {
+export async function recomputeUserActivityInDb(userId: string, db: Prisma.TransactionClient = prisma) {
   const [toolLights, gh, hf, dailyRows] = await Promise.all([
-    prisma.toolLightRecord.findMany({ where: { userId } }),
-    prisma.githubSnapshot.findUnique({ where: { userId } }),
-    prisma.huggingFaceSnapshot.findUnique({ where: { userId } }),
-    prisma.dailyActivity.findMany({ where: { userId } }),
+    db.toolLightRecord.findMany({ where: { userId } }),
+    db.githubSnapshot.findUnique({ where: { userId } }),
+    db.huggingFaceSnapshot.findUnique({ where: { userId } }),
+    db.dailyActivity.findMany({ where: { userId } }),
   ]);
 
   const dailyTotals: Record<string, number> = {};
@@ -52,7 +54,7 @@ export async function recomputeUserActivityInDb(userId: string) {
     currentStreak,
   });
 
-  await prisma.user.update({
+  await db.user.update({
     where: { id: userId },
     data: {
       activityScore: breakdown.totalScore,
@@ -65,6 +67,21 @@ export async function recomputeUserActivityInDb(userId: string) {
 }
 
 export const prismaVerificationStore: VerificationStore = {
+  async rateLimit({ key, limit, windowMs, nowMs = Date.now() }) {
+    const window = Math.floor(nowMs / windowMs);
+    const resetAtMs = (window + 1) * windowMs;
+    const row = await prisma.verificationRateBucket.upsert({
+      where: { key: `${key}:${window}` },
+      create: { key: `${key}:${window}`, count: 1, expiresAt: new Date(resetAtMs) },
+      update: { count: { increment: 1 } },
+    });
+    // Bound storage, including on low-traffic deployments.
+    await prisma.verificationRateBucket.deleteMany({ where: { expiresAt: { lt: new Date(nowMs - 60_000) } } });
+    return { allowed: row.count <= limit, remaining: Math.max(0, limit - row.count), retryAfterSec: row.count > limit ? Math.max(1, Math.ceil((resetAtMs - nowMs) / 1000)) : 0, resetAtMs };
+  },
+  async recordRejectedClient(codeId, clientName, clientVersion) {
+    await prisma.verificationCode.updateMany({ where: { id: codeId, usedAt: null }, data: { clientName, clientVersion, matchedExpectedClient: false, needsReview: true } });
+  },
   async findToolByIdOrSlug(idOrSlug: string) {
     const tool = await prisma.aiTool.findFirst({
       where: {
@@ -84,24 +101,18 @@ export const prismaVerificationStore: VerificationStore = {
   },
 
   async createCode({ code, userId, toolId, expiresAt }) {
-    const created = await prisma.verificationCode.create({
-      data: {
-        code,
-        userId,
-        toolId,
-        expiresAt,
-      },
+    return prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
+      const now = new Date();
+      await tx.verificationCode.updateMany({ where: { userId, toolId, usedAt: null, expiresAt: { gt: now } }, data: { expiresAt: now } });
+      const created = await tx.verificationCode.create({ data: { code: sha256Hex(code), userId, toolId, expiresAt } });
+      return { id: created.id, code, expiresAt: created.expiresAt };
     });
-    return {
-      id: created.id,
-      code: created.code,
-      expiresAt: created.expiresAt,
-    };
   },
 
   async findCodeWithRelations(code: string) {
     const found = await prisma.verificationCode.findUnique({
-      where: { code },
+      where: { code: sha256Hex(code) },
       include: {
         tool: true,
         user: {
@@ -116,7 +127,7 @@ export const prismaVerificationStore: VerificationStore = {
     if (!found) return null;
     return {
       id: found.id,
-      code: found.code,
+      code,
       userId: found.userId,
       toolId: found.toolId,
       expiresAt: found.expiresAt,
@@ -126,7 +137,7 @@ export const prismaVerificationStore: VerificationStore = {
         id: found.tool.id,
         slug: found.tool.slug,
         name: found.tool.name,
-        supportsMcp: found.tool.supportsMcp,
+        supportsMcp: found.tool.isActive && found.tool.supportsMcp,
         expectedClientPatterns: found.tool.expectedClientPatterns,
         mcpSetupGuideJson: found.tool.mcpSetupGuideJson,
       },
@@ -149,6 +160,7 @@ export const prismaVerificationStore: VerificationStore = {
     const todayStr = formatDateUtc(now);
 
     const txResult = await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${userId} FOR UPDATE`;
       // Atomic single-use check & mark
       const updated = await tx.verificationCode.updateMany({
         where: {
@@ -208,14 +220,6 @@ export const prismaVerificationStore: VerificationStore = {
         },
       });
 
-      const existingDaily = await tx.dailyActivity.findUnique({
-        where: { userId_date: { userId, date: todayStr } },
-      });
-
-      const nextToolVerifyCount = (existingDaily?.toolVerifyCount ?? 0) + 1;
-      const ghCount = existingDaily?.githubCount ?? 0;
-      const hfCount = existingDaily?.hfPublishCount ?? 0;
-
       await tx.dailyActivity.upsert({
         where: { userId_date: { userId, date: todayStr } },
         create: {
@@ -227,17 +231,15 @@ export const prismaVerificationStore: VerificationStore = {
           totalCount: 1,
         },
         update: {
-          toolVerifyCount: nextToolVerifyCount,
-          totalCount: ghCount + nextToolVerifyCount + hfCount,
+          toolVerifyCount: { increment: 1 },
+          totalCount: { increment: 1 },
         },
       });
 
+      await recomputeUserActivityInDb(userId, tx);
       return { consumed: true, lastVerifiedAt: now };
     });
 
-    if (txResult.consumed) {
-      await recomputeUserActivityInDb(userId);
-    }
 
     return txResult;
   },

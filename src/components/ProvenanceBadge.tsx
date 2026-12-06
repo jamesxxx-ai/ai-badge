@@ -47,11 +47,11 @@ export function ProvenanceBadge({
       defaultMethod: "官方 OAuth 授权 / 公开 API 直连校验",
     },
     SEMI_VERIFIED: {
-      label: "半验证",
+      label: "MCP 连接",
       icon: Sparkles,
       classes:
         "bg-cyan-500/15 text-cyan-300 border-cyan-500/35 hover:bg-cyan-500/25",
-      defaultMethod: "远程 MCP 一次性验证码握手校验",
+      defaultMethod: "一次性验证码 + MCP 握手。名称由客户端上报，不代表官方身份、订阅或使用时长认证。",
     },
     SELF_REPORTED: {
       label: "自述",

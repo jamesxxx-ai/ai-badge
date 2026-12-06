@@ -21,20 +21,7 @@ import {
   Loader2,
 } from "lucide-react";
 
-interface VerificationModalData {
-  code: string;
-  expiresAt: string;
-  tool: { id: string; slug: string; name: string };
-  mcpUrl: string;
-  promptInstruction: string;
-  setupGuide: {
-    configPath?: string;
-    cliCommand?: string;
-    configSnippet?: string;
-    steps?: string[];
-    notes?: string;
-  };
-}
+import { VerificationDialog, createVerification, type VerificationData } from "@/components/VerificationDialog";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -44,15 +31,9 @@ export default function DashboardPage() {
   const [data, setData] = useState<Record<string, unknown> | null>(null);
 
   // Verification modal state
-  const [verifyModal, setVerifyModal] = useState<VerificationModalData | null>(
+  const [verifyModal, setVerifyModal] = useState<VerificationData | null>(
     null
   );
-  const [verifyStatus, setVerifyStatus] = useState<{
-    verified: boolean;
-    clientName?: string | null;
-    clientVersion?: string | null;
-    needsReview?: boolean;
-  } | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Editable form states
@@ -81,17 +62,18 @@ export default function DashboardPage() {
     setTimeout(() => setToast(null), 3500);
   };
 
-  const fetchMe = useCallback(async () => {
+  const fetchMe = useCallback(async (hydrateForm = true) => {
     const res = await fetch("/api/me");
     if (res.status === 401) {
       router.push("/#login");
       return;
     }
+    if (!res.ok) throw new Error("暂时无法加载资料，请刷新重试。");
     const json = await res.json();
     setData(json);
 
     const prof = json.profile;
-    if (prof) {
+    if (prof && hydrateForm) {
       setDisplayName(prof.user.displayName || "");
       setAvatarUrl(prof.user.avatarUrl || "");
       setBio(prof.selfReported.bio || "");
@@ -101,7 +83,7 @@ export default function DashboardPage() {
       setLinkedinUrl(prof.selfReported.linkedinProfileUrl || "");
       setProducts(prof.selfReported.productLinks || []);
       setAwards(prof.selfReported.hackathonAwards || []);
-      setVisibility(prof.visibility || {});
+      setVisibility(Object.fromEntries(Object.entries(prof.visibility || {}).filter(([, value]) => typeof value === "boolean")) as Record<string, boolean>);
       if (prof.github?.githubUsername) {
         setGhHandleInput(prof.github.githubUsername);
       }
@@ -112,58 +94,22 @@ export default function DashboardPage() {
     setLoading(false);
   }, [router]);
 
-  useEffect(() => {
-    fetchMe();
-  }, [fetchMe]);
-
-  // Poll verification status while modal is open
-  useEffect(() => {
-    if (!verifyModal || verifyStatus?.verified) return;
-    const timer = setInterval(async () => {
-      try {
-        const res = await fetch(
-          `/api/me/tools/verify-code?code=${encodeURIComponent(
-            verifyModal.code
-          )}`
-        );
-        if (!res.ok) return;
-        const st = await res.json();
-        if (st.verified) {
-          setVerifyStatus({
-            verified: true,
-            clientName: st.clientName,
-            clientVersion: st.clientVersion,
-            needsReview: st.needsReview,
-          });
-          fetchMe();
-        }
-      } catch {
-        // ignore transient poll errors
-      }
-    }, 2200);
-
-    return () => clearInterval(timer);
-  }, [verifyModal, verifyStatus, fetchMe]);
+  const [loadError, setLoadError] = useState("");
+  useEffect(() => { fetchMe().catch(() => setLoadError("资料加载失败，请刷新页面重试。")); }, [fetchMe]);
 
   const copyText = async (key: string, text: string) => {
-    await navigator.clipboard.writeText(text);
+    try { await navigator.clipboard.writeText(text); } catch { showToast("复制失败，请手动选择内容复制。"); return; }
     setCopiedKey(key);
     setTimeout(() => setCopiedKey(null), 1800);
   };
 
+  const [generatingVerification, setGeneratingVerification] = useState(false);
   const handleOpenVerify = async (toolId: string) => {
-    setVerifyStatus(null);
-    const res = await fetch("/api/me/tools/verify-code", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ toolId }),
-    });
-    const json = await res.json();
-    if (!res.ok) {
-      showToast(json.error || "生成验证码失败");
-      return;
-    }
-    setVerifyModal(json);
+    if (generatingVerification) return;
+    setGeneratingVerification(true);
+    try { setVerifyModal(await createVerification(toolId)); }
+    catch (err) { showToast(err instanceof Error ? err.message : "网络连接失败，请重试"); }
+    finally { setGeneratingVerification(false); }
   };
 
   const handleToolAction = async (
@@ -171,13 +117,11 @@ export default function DashboardPage() {
     toolId: string,
     isPublic?: boolean
   ) => {
-    await fetch("/api/me/tools", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ action, toolId, isPublic }),
-    });
-    await fetchMe();
-    showToast("工具状态已更新");
+    try {
+      const res = await fetch("/api/me/tools", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, toolId, isPublic }) });
+      if (!res.ok) throw new Error((await res.json()).error || "更新失败");
+      await fetchMe(false); showToast("工具状态已更新");
+    } catch (err) { showToast(err instanceof Error ? err.message : "网络错误，请重试"); }
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
@@ -207,42 +151,40 @@ export default function DashboardPage() {
           visibility,
         }),
       });
-      if (res.ok) {
-        showToast("✅ 个人资料与公开设置已保存");
-        await fetchMe();
-      }
+      if (!res.ok) throw new Error((await res.json()).error || "保存失败，请重试");
+      showToast("✅ 个人资料与公开设置已保存");
+      await fetchMe();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "网络错误，内容尚未保存");
     } finally {
       setSaving(false);
     }
   };
 
   const handleToggleVis = async (key: string) => {
-    const next = { ...visibility, [key]: !visibility[key] };
-    setVisibility(next);
-    await fetch("/api/me", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ visibility: { [key]: next[key] } }),
-    });
+    const nextValue = !visibility[key];
+    try {
+      const res = await fetch("/api/me", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ visibility: { [key]: nextValue } }) });
+      if (!res.ok) throw new Error((await res.json()).error || "公开设置保存失败");
+      setVisibility(previous => ({ ...previous, [key]: nextValue }));
+    } catch (err) { showToast(err instanceof Error ? err.message : "网络错误，设置未保存"); }
   };
 
-  const handleAccountPublicToggle = async (
-    provider: string,
-    isPublic: boolean
-  ) => {
-    await fetch("/api/me/accounts", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ provider, isPublic }),
-    });
-    await fetchMe();
+  const handleAccountPublicToggle = async (provider: string, isPublic: boolean) => {
+    try {
+      const res = await fetch("/api/me/accounts", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider, isPublic }) });
+      if (!res.ok) throw new Error((await res.json()).error || "公开设置保存失败");
+      await fetchMe(false);
+    } catch (err) { showToast(err instanceof Error ? err.message : "网络错误，请重试"); }
   };
 
   const handleUnbindAccount = async (provider: string) => {
     if (!confirm(`确定解绑 ${provider} 并销毁保存的访问令牌吗？`)) return;
-    await fetch(`/api/me/accounts?provider=${provider}`, { method: "DELETE" });
-    await fetchMe();
-    showToast(`已解绑 ${provider}`);
+    try {
+      const res = await fetch(`/api/me/accounts?provider=${provider}`, { method: "DELETE" });
+      if (!res.ok) throw new Error((await res.json()).error || "解绑失败");
+      await fetchMe(false); showToast(`已解绑 ${provider}`);
+    } catch (err) { showToast(err instanceof Error ? err.message : "网络错误，请重试"); }
   };
 
   const handleSyncPublic = async (
@@ -273,11 +215,14 @@ export default function DashboardPage() {
       "危险操作：此操作将永久删除你的账号、所有加密令牌、点亮记录与统计快照。请输入 DELETE 确认删除："
     );
     if (confirmed !== "DELETE") return;
-    await fetch("/api/me", { method: "DELETE" });
-    router.push("/");
-    router.refresh();
+    try {
+      const res = await fetch("/api/me", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ confirmation: confirmed }) });
+      if (!res.ok) throw new Error((await res.json()).error || "删除失败，请重试");
+      router.push("/"); router.refresh();
+    } catch (err) { showToast(err instanceof Error ? err.message : "网络错误，请重试"); }
   };
 
+  if (loadError) return <div role="alert" className="p-10 text-center text-red-300">{loadError}</div>;
   if (loading || !data) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-slate-400">
@@ -389,7 +334,7 @@ export default function DashboardPage() {
               </h2>
               <p className="text-xs text-slate-400">
                 点击「去验证」生成 10 分钟有效的一次性验证码，在你的 AI 工具里调用{" "}
-                <code className="text-cyan-300">ai-badge.verify</code> 即可半亮点亮
+                <code className="text-cyan-300">ai-badge.verify</code> 即可获得 MCP 连接徽章
               </p>
             </div>
             <button
@@ -441,7 +386,7 @@ export default function DashboardPage() {
                           </div>
                           <div className="text-[11px] text-slate-400">
                             {isVerified
-                              ? `⚡ MCP 半验证通过 (${lit?.clientName || "client"})`
+                              ? `⚡ MCP 连接已验证 (${lit?.clientName || "client"})`
                               : isSelf
                               ? "📝 已标记用过（自述）"
                               : "尚未点亮"}
@@ -479,7 +424,8 @@ export default function DashboardPage() {
                     {tool.supportsMcp && (
                       <button
                         type="button"
-                        onClick={() => handleOpenVerify(tool.id)}
+                        disabled={generatingVerification}
+                          onClick={() => handleOpenVerify(tool.id)}
                         className="inline-flex items-center gap-1.5 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-cyan-400 transition"
                       >
                         <Sparkles className="h-3.5 w-3.5" />
@@ -972,184 +918,8 @@ export default function DashboardPage() {
         </section>
       </main>
 
-      {/* MCP Verification Modal */}
-      {verifyModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div>
-                <h3 className="text-base font-bold text-white">
-                  通过远程 MCP 点亮「{verifyModal.tool.name}」
-                </h3>
-                <p className="text-xs text-slate-400">
-                  一次性验证码有效期 10 分钟 · 绝不读取任何对话内容
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setVerifyModal(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
+      {verifyModal && <VerificationDialog key={verifyModal.id} initial={verifyModal} username={String((data?.profile as { user?: { username?: string } })?.user?.username || "")} onClose={() => setVerifyModal(null)} onVerified={() => void fetchMe(false)} />}
 
-            {verifyStatus?.verified ? (
-              <div className="my-6 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-6 text-center space-y-2">
-                <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-400" />
-                <div className="text-lg font-bold text-white">
-                  🎉 {verifyModal.tool.name} 已成功点亮！
-                </div>
-                <p className="text-xs text-slate-300">
-                  服务端已收到 MCP 握手信息：
-                  <code className="mx-1 rounded bg-slate-950 px-2 py-0.5 text-cyan-300">
-                    {verifyStatus.clientName || "unknown"}{" "}
-                    {verifyStatus.clientVersion || ""}
-                  </code>
-                </p>
-                {verifyStatus.needsReview && (
-                  <p className="mx-auto max-w-md rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-[11px] text-amber-200">
-                    <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
-                    注：客户端上报名称与「{verifyModal.tool.name}」预设特征不一致，已照常点亮并标记为「待复核」。
-                  </p>
-                )}
-                <div className="pt-3">
-                  <button
-                    type="button"
-                    onClick={() => setVerifyModal(null)}
-                    className="rounded-xl bg-emerald-500 px-5 py-2 text-xs font-bold text-slate-950"
-                  >
-                    完成并返回编辑台
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-4 space-y-4 text-xs">
-                {/* Step 1: Add Remote MCP Server */}
-                <div className="space-y-2 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-                  <div className="font-semibold text-cyan-300">
-                    第一步：在 {verifyModal.tool.name} 中添加我们的远程 HTTP MCP 服务
-                  </div>
-                  <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 font-mono text-[11px] text-slate-200">
-                    <span className="truncate">{verifyModal.mcpUrl}</span>
-                    <button
-                      type="button"
-                      onClick={() => copyText("url", verifyModal.mcpUrl)}
-                      className="ml-2 shrink-0 text-cyan-400 hover:underline"
-                    >
-                      {copiedKey === "url" ? "已复制" : "复制地址"}
-                    </button>
-                  </div>
-
-                  {verifyModal.setupGuide.cliCommand && (
-                    <div>
-                      <div className="mb-1 text-[11px] text-slate-400">
-                        快捷终端添加命令：
-                      </div>
-                      <div className="flex items-center justify-between rounded-lg bg-black/70 px-3 py-2 font-mono text-[11px] text-emerald-300">
-                        <span className="overflow-x-auto">
-                          {verifyModal.setupGuide.cliCommand}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyText(
-                              "cli",
-                              verifyModal.setupGuide.cliCommand || ""
-                            )
-                          }
-                          className="ml-2 shrink-0 text-slate-300 hover:text-white"
-                        >
-                          {copiedKey === "cli" ? (
-                            <Check className="h-3.5 w-3.5 text-emerald-400" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {verifyModal.setupGuide.configSnippet && (
-                    <div>
-                      <div className="mb-1 flex justify-between text-[11px] text-slate-400">
-                        <span>
-                          配置文件（{verifyModal.setupGuide.configPath || "MCP Config"}）：
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyText(
-                              "snippet",
-                              verifyModal.setupGuide.configSnippet || ""
-                            )
-                          }
-                          className="text-cyan-400 hover:underline"
-                        >
-                          {copiedKey === "snippet" ? "已复制配置" : "复制配置"}
-                        </button>
-                      </div>
-                      <pre className="overflow-x-auto rounded-lg bg-black/70 p-3 font-mono text-[11px] text-slate-300">
-                        {verifyModal.setupGuide.configSnippet}
-                      </pre>
-                    </div>
-                  )}
-
-                  {verifyModal.setupGuide.notes && (
-                    <div className="rounded bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-200">
-                      💡 {verifyModal.setupGuide.notes}
-                    </div>
-                  )}
-                </div>
-
-                {/* Step 2: Copy Prompt & Verify */}
-                <div className="space-y-2 rounded-xl border border-emerald-500/35 bg-emerald-950/15 p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-emerald-300">
-                      第二步：复制下方指令发送给 {verifyModal.tool.name}
-                    </span>
-                    <span className="rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-sm font-bold text-emerald-300">
-                      {verifyModal.code}
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between gap-2 rounded-xl border border-slate-700 bg-slate-950 p-3">
-                    <span className="font-medium text-white">
-                      {verifyModal.promptInstruction}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        copyText("prompt", verifyModal.promptInstruction)
-                      }
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-emerald-500 px-3 py-1.5 font-bold text-slate-950 hover:bg-emerald-400"
-                    >
-                      {copiedKey === "prompt" ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" />
-                          <span>已复制</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          <span>复制指令</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-
-                  <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-400">
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-cyan-400" />
-                    <span>
-                      正在实时等待你的 AI 工具调用 verify({verifyModal.code})，验证完成后本窗口将自动点亮...
-                    </span>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </div>
   );
 }

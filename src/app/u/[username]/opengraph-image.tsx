@@ -50,7 +50,7 @@ export default async function OpenGraphImage({
 
   const litTools = data.toolsWall.lights.slice(0, 7);
   const totalStars = data.github?.totalStars ?? 0;
-  const score = data.activity.scoreBreakdown.totalScore;
+  const score = data.activity.visibleScore ? data.activity.scoreBreakdown.totalScore : "—";
   const streak = data.activity.currentStreak;
   const recentWeeks = data.activity.heatmap.weeks.slice(-26);
   const initials = data.user.displayName
@@ -62,11 +62,8 @@ export default async function OpenGraphImage({
   const safeName =
     rawName.length > 26 ? `${rawName.slice(0, 25)}...` : rawName;
 
-  // Use raster avatar URL when available (avoiding SVG dicebear URLs that Satori doesn't rasterize directly)
-  const canRenderAvatarImg =
-    data.user.avatarUrl &&
-    !data.user.avatarUrl.includes(".svg") &&
-    !data.user.avatarUrl.includes("dicebear.com");
+  // Use initials so user-supplied avatar URLs never trigger server-side fetches.
+  const canRenderAvatarImg = false;
 
   return new ImageResponse(
     (
