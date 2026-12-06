@@ -268,3 +268,12 @@ url = "http://localhost:3000/api/mcp"
    - **GitHub 开源与 AI 贡献（上限 35 分）**：`min(15, AI项目数 × 3 + 发布的MCP服务数 × 4) + min(20, floor(4 × log10(总星数 + 1)) + min(10, 外部合并PR数 × 2))`
    - **Hugging Face 生态（上限 15 分）**：`min(15, (Models + Datasets + Spaces) × 3 + floor(2 × log10(总下载量 + 总点赞数 + 1)))`
    - **近期持续活跃度（上限 25 分）**：`round(min(15, 近30天活跃天数 × 0.6) + min(10, 当前连续活跃天数 × 0.7))`
+
+## Public developer documentation
+
+AI Badge profiles share AI tool connections and reusable Agent Skills. Public reads require no login; authors control visibility and Agent access.
+
+- [REST API documentation](https://ai-badge.vercel.app/docs/api): endpoints, parameters, complete response examples and errors.
+- [MCP Server documentation](https://ai-badge.vercel.app/docs/mcp): configuration, handshake, read-tool input/output schemas and actual results.
+- [First call](https://ai-badge.vercel.app/docs/first-call): retrieve a synthetic Skill and check its SHA-256 using curl or Node.js, without an SDK.
+- [Machine-readable documentation index](https://ai-badge.vercel.app/llms.txt) and [OpenAPI](https://ai-badge.vercel.app/openapi.json).

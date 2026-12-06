@@ -4,6 +4,12 @@ export function agentDocs(base: string) {
 
 > Read public AI profiles and reusable Agent tools. No account or API key is needed for public reads. All personal content is opt-in and author-provided.
 
+## Documentation pages
+
+- [REST API documentation](${base}/docs/api): endpoints, exact parameters, responses and errors. [Markdown](${base}/docs/api.md).
+- [MCP Server documentation](${base}/docs/mcp): configuration, handshake, complete input/output schemas and tool result. [Markdown](${base}/docs/mcp.md).
+- [First call walkthrough](${base}/docs/first-call): retrieve actual Skill content and verify its hash. [Markdown](${base}/docs/first-call.md).
+
 ## Make your first call
 
 Start with [the complete first-call walkthrough](${base}/docs/first-call.md): exact required parameters, full response bodies, error examples and a runnable read-only MCP client. GET-only Agents can read [the complete MCP input/output schemas](${base}/docs/mcp-tools.json) and [full synthetic response examples](${base}/docs/examples.json) without initializing a session. These definitions are generated from the same source as the live tools/list.
@@ -81,6 +87,9 @@ export function agentIndex(base: string) {
 > Public AI profiles and reusable Agent tools with explicit evidence and privacy controls.
 
 ## Start here
+- [REST API documentation](${base}/docs/api.md): endpoints, arguments, full collection example, errors and limits. [HTML](${base}/docs/api).
+- [MCP Server documentation](${base}/docs/mcp.md): transport configuration, full tool schemas and actual result. [HTML](${base}/docs/mcp).
+- [Developer documentation](${base}/docs): semantic HTML overview and links to all integration pages.
 - [API and MCP guide](${base}/docs.md): discovery, read tools, parameters, errors and examples.
 - [First call](${base}/docs/first-call.md): runnable client, exact inputs and complete output/error examples.
 - [MCP schemas](${base}/docs/mcp-tools.json): all tool definitions through GET.
@@ -106,6 +115,11 @@ export function agentHome(base: string) {
  return `# AI Badge — AI profiles and reusable Agent tools
 
 Share your AI tool connections, public contributions and tools you build. Readers can discover Skills, task templates (including Grok), Agent configurations, executable workflows and MCP services.
+
+## Developer documentation
+- [AI Badge REST API](${base}/docs/api): endpoints, parameters and responses.
+- [AI Badge MCP Server](${base}/docs/mcp): configuration and complete tool schemas.
+- [First call](${base}/docs/first-call): retrieve a synthetic Skill and check its hash.
 
 ## For Agents
 Start with [the API and MCP guide](${base}/docs.md) or [OpenAPI](${base}/openapi.json). Public reads require no login. Connect MCP at ${base}/api/mcp or fetch a profile's /api/v1/u/{username}/agent.json collection. Download exact content from each entry URL.

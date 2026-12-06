@@ -7,6 +7,12 @@ description: Read an AI Badge profile, select a reusable Agent tool, and retriev
 
 > Read public AI profiles and reusable Agent tools. No account or API key is needed for public reads. All personal content is opt-in and author-provided.
 
+## Documentation pages
+
+- [REST API documentation](https://ai-badge.vercel.app/docs/api): endpoints, exact parameters, responses and errors. [Markdown](https://ai-badge.vercel.app/docs/api.md).
+- [MCP Server documentation](https://ai-badge.vercel.app/docs/mcp): configuration, handshake, complete input/output schemas and tool result. [Markdown](https://ai-badge.vercel.app/docs/mcp.md).
+- [First call walkthrough](https://ai-badge.vercel.app/docs/first-call): retrieve actual Skill content and verify its hash. [Markdown](https://ai-badge.vercel.app/docs/first-call.md).
+
 ## Make your first call
 
 Start with [the complete first-call walkthrough](https://ai-badge.vercel.app/docs/first-call.md): exact required parameters, full response bodies, error examples and a runnable read-only MCP client. GET-only Agents can read [the complete MCP input/output schemas](https://ai-badge.vercel.app/docs/mcp-tools.json) and [full synthetic response examples](https://ai-badge.vercel.app/docs/examples.json) without initializing a session. These definitions are generated from the same source as the live tools/list.

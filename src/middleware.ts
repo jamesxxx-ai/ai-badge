@@ -8,6 +8,7 @@ export function middleware(request: NextRequest) {
     let target: string | undefined;
     if (path === "/") target = "/index.md";
     else if (path === "/docs") target = "/docs.md";
+    else if (["/docs/api", "/docs/mcp", "/docs/first-call"].includes(path)) target = `${path}.md`;
     else if (/^\/u\/[a-zA-Z0-9_-]+$/.test(path)) target = `${path}/agent.md`;
     const response = target && prefersMarkdown(request.headers.get("accept"))
       ? NextResponse.rewrite(new URL(target, request.url)) : NextResponse.next();
@@ -40,4 +41,4 @@ export function middleware(request: NextRequest) {
   );
 }
 
-export const config = { matcher: ["/api/:path*", "/dashboard", "/admin", "/", "/docs", "/u/:path*"] };
+export const config = { matcher: ["/api/:path*", "/dashboard", "/admin", "/", "/docs/:path*", "/u/:path*"] };

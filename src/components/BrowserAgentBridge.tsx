@@ -6,7 +6,7 @@ import { registerBrowserAgentTools, type BrowserModelContext } from "@/lib/brows
 export function BrowserAgentBridge() {
   const pathname = usePathname();
   useEffect(() => {
-    if (!["/", "/docs"].includes(pathname) && !/^\/u\/[a-zA-Z0-9_-]+$/.test(pathname)) return;
+    if (!["/", "/docs", "/docs/api", "/docs/mcp", "/docs/first-call"].includes(pathname) && !/^\/u\/[a-zA-Z0-9_-]+$/.test(pathname)) return;
     const modelContext = (document as Document & { modelContext?: BrowserModelContext }).modelContext;
     if (!modelContext?.registerTool) return;
     const controller = new AbortController();
