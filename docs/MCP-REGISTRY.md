@@ -23,6 +23,8 @@ The proof key belongs only to this Registry namespace. No GitHub token or applic
 - `/docs/examples.json`: full synthetic profile, collection and artifact responses generated using the real serializers. No user records or private credentials.
 - `/docs.md` and the portable Skill link these resources.
 
+Root compatibility paths `/first-call.md`, `/mcp-tools.json` and `/examples.json` reuse these exact handlers. They return HTTP 200 directly (GET and HEAD), preserving content types, CORS, cache policy and bodies. The guide's canonical URL remains `/docs/first-call.md`. This accommodates observed Agent requests that dropped `/docs/`; it adds no new execution or account access. `check-first-call.mjs` compares both paths without following redirects.
+
 Examples and schemas are checked against actual REST/MCP results. No example invokes `verify`, installs a Skill, or modifies a production account. The shared projection remains behind the existing `allowAgentRead` check for real users.
 
 ## Official references

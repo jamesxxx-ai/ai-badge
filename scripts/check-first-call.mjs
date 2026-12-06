@@ -19,6 +19,22 @@ const staticTools = await (await get("/docs/mcp-tools.json")).json();
 const jsonBlocks = [...guide.matchAll(/~~~json\n([\s\S]*?)\n~~~/g)].map(m => JSON.parse(m[1]));
 const client = new Client({ name: "ai-badge-first-call-check", version: "1.0" });
 const checks = [];
+for (const [alias, mime] of [["/first-call.md", "text/markdown"], ["/mcp-tools.json", "application/json"], ["/examples.json", "application/json"]]) {
+  const [short, canonical] = await Promise.all([
+    fetch(base + alias, { redirect: "manual", signal: AbortSignal.timeout(30000) }),
+    get("/docs" + alias),
+  ]);
+  assert.equal(short.status, 200, alias + " must work without following a redirect");
+  assert.equal(short.headers.get("location"), null);
+  assert.ok(short.headers.get("content-type")?.startsWith(mime), alias);
+  assert.equal(short.headers.get("cache-control"), canonical.headers.get("cache-control"));
+  assert.equal(short.headers.get("access-control-allow-origin"), canonical.headers.get("access-control-allow-origin"));
+  assert.equal(await short.text(), await canonical.text(), alias + " must return the canonical body unchanged");
+  const head = await fetch(base + alias, { method: "HEAD", redirect: "manual", signal: AbortSignal.timeout(30000) });
+  assert.equal(head.status, 200, alias + " HEAD");
+  assert.equal(await head.text(), "");
+}
+checks.push("Root documentation aliases return identical canonical content and headers with GET/HEAD 200, without redirects");
 try {
   await client.connect(new StreamableHTTPClientTransport(new URL(base + "/api/mcp")));
   const liveTools = await client.listTools();
