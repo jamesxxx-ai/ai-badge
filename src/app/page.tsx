@@ -15,10 +15,10 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const base = await getDynamicAppBaseUrl();
   return {
-    title: "AI Badge · 让你的 AI 探索被看见",
-    description: "工具、贡献、每一天的探索。体验一张属于 AI Builder 的个人名片。",
+    title: "AI Badge — AI 名片与可复用 Agent Skills",
+    description: "AI Badge 展示公开 AI 名片、工具连接与作者创作的 Agent Skills、任务模板和工作流，支持 Agent 通过 REST API 和 MCP 获取实际内容。",
     alternates: { canonical: base, types: { "text/markdown": `${base}/index.md` } },
-    openGraph: { type: "website", title: "AI Badge · 让你的 AI 探索被看见", description: "无需登录，体验 AI 工具墙、贡献展示和活跃热力图。", url: base, images: [{ url: `${base}/u/alexchen/opengraph-image`, width: 1200, height: 630 }] },
+    openGraph: { type: "website", title: "AI Badge — AI 名片与可复用 Agent Skills", description: "分享 AI 名片和 Agent Skills；通过公开 REST API 与 MCP 读取工具说明和实际内容。", url: base, images: [{ url: `${base}/u/alexchen/opengraph-image`, width: 1200, height: 630 }] },
     twitter: { card: "summary_large_image" as const, images: [`${base}/u/alexchen/opengraph-image`] },
   };
 }
@@ -57,15 +57,15 @@ export default async function HomePage({
           </div>
 
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-            给 AI 从业者与重度用户的
+            AI Badge · 你的 AI 名片与
             <span className="bg-gradient-to-r from-emerald-300 via-cyan-300 to-sky-400 bg-clip-text text-transparent">
               {" "}
-              可验证个人展示墙
+              可复用 Agent Skills
             </span>
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            用过的 AI 工具、留下的开源贡献、每一天的探索，汇成一张可以分享的个人名片。MCP 验证记录一次工具调用，不代表使用时长或能力认证。
+            把 AI 工具连接、开源贡献和自己做的 Skills、Grok 任务模板、Agent 配置与工作流，汇成一张可分享的名片。其他 Agent 可以读取用途、输入输出与依赖，再通过 REST API 或 MCP 获取实际内容。
           </p>
 
           <div className="mt-5 flex flex-wrap justify-center gap-4 text-sm text-cyan-300">
@@ -116,6 +116,18 @@ export default async function HomePage({
           <Link href="/verify" className="mt-5 inline-flex text-sm font-medium text-cyan-300 hover:text-cyan-200">了解如何点亮 AI 工具 →</Link>
         </section>
 
+        <section className="mt-12 rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
+          <h2 className="text-xl font-bold">AI Badge profiles 与 Agent Skills</h2>
+          <p className="mt-3 text-sm leading-7 text-slate-300">公开名片帮助你了解作者的 AI 工具连接和贡献；Agent 工具区提供可以读取和复用的实际资源。作者决定是否公开以及是否允许 Agent 读取。MCP 连接徽章只证明一次连接，不代表使用时长、能力认证或作品已通过运行测试。</p>
+          <h2 className="mt-6 text-xl font-bold">开发者接入：API、MCP 与首次调用</h2>
+          <p className="mt-3 text-sm leading-7 text-slate-300">公开读取无需登录或 API Key。先获取工具清单，再按用途选择资源并读取正文；下载成功不等于自动获准执行。首次调用使用明确标注的合成示例。</p>
+          <div className="mt-5 grid gap-4 sm:grid-cols-3">{[
+            ["/docs/api", "REST API 文档", "接口、参数、完整返回示例和错误处理"],
+            ["/docs/mcp", "MCP Server 文档", "配置、握手与工具输入输出 Schema"],
+            ["/docs/first-call", "首次调用 / First call", "读取示例 Skill，校验内容哈希"],
+          ].map(([href, title, text]) => <Link key={href} href={href} className="rounded-xl border border-slate-700 p-4 hover:border-cyan-500"><h3 className="font-semibold text-cyan-300">{title}</h3><p className="mt-2 text-sm text-slate-400">{text}</p></Link>)}</div>
+        </section>
+
         {/* Live Example Card Showcase */}
         {showcaseProfile && (
           <section className="mt-14">
@@ -137,6 +149,7 @@ export default async function HomePage({
             <div className="rounded-3xl border border-slate-800/90 bg-slate-950/50 p-3 sm:p-5 shadow-2xl">
               <ProfileShowcaseCard
                 data={showcaseProfile}
+                headingLevel={2}
                 appBaseUrl={appBaseUrl}
               />
             </div>

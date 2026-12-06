@@ -50,11 +50,14 @@ export function ProfileShowcaseCard({
   data,
   appBaseUrl = "http://localhost:3000",
   isPreviewBanner = false,
+  headingLevel = 1,
 }: {
   data: LoadedProfile;
   appBaseUrl?: string;
   isPreviewBanner?: boolean;
+  headingLevel?: 1 | 2;
 }) {
+  const Heading = headingLevel === 1 ? "h1" : "h2";
   const [copied, setCopied] = useState(false);
   const [showMethodNote, setShowMethodNote] = useState(false);
   const isDemo = data.user.id === "public-demo";
@@ -102,9 +105,9 @@ export function ProfileShowcaseCard({
             />
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2.5">
-                <h1 className="text-2xl font-bold tracking-tight text-white">
+                <Heading className="text-2xl font-bold tracking-tight text-white">
                   {data.user.displayName}
-                </h1>
+                </Heading>
                 <span className="font-mono text-sm text-slate-400">
                   @{data.user.username}
                 </span>
