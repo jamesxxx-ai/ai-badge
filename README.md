@@ -18,6 +18,8 @@
 
 公开客户端优先使用 `/api/v1` 和 `/api/v1/u/用户名/agent.json`；旧 `/api/u` 链接继续兼容。生产数据库执行每 IP 每分钟 240 次共享读取额度，响应提供剩余额度和重试时间。支持 WebMCP 的浏览器可直接调用页面上的只读工具；普通浏览器仍可使用原页面。可安装的 [使用 Skill](skills/use-ai-badge/SKILL.md) 与 [MCP 配置](skills/use-ai-badge/mcp.json) 均可审查。实现边界与验收见 [可靠读取记录](docs/AGENT-RELIABILITY.md)。
 
+首次接入请看 [可运行的只读调用示例](https://ai-badge.vercel.app/docs/first-call.md)、[完整 MCP 参数与返回 Schema](https://ai-badge.vercel.app/docs/mcp-tools.json) 和 [合成返回示例](https://ai-badge.vercel.app/docs/examples.json)。公开读取不需要验证码，`verify` 只用于用户明确请求的徽章验证。目录发布使用根目录 `server.json` 与域名控制验证，维护流程见 [MCP Registry 发布说明](docs/MCP-REGISTRY.md)。
+
 ## 无数据库的体验模式
 
 直接将此仓库导入 Vercel，保留 Next.js 默认配置即可部署；未设置 `DATABASE_URL` 时自动启用公开体验模式，不需要数据库或 OAuth 密钥。也可设置 `PUBLIC_PREVIEW=true` 强制保持体验模式。

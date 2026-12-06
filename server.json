@@ -1,0 +1,11 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "app.vercel.ai-badge/mcp",
+  "title": "AI Badge",
+  "description": "Read public AI profiles and reusable Skills; verify owner-requested client connections.",
+  "version": "0.5.0",
+  "repository": { "url": "https://github.com/jamesxxx-ai/ai-badge", "source": "github" },
+  "websiteUrl": "https://ai-badge.vercel.app/docs",
+  "icons": [{ "src": "https://ai-badge.vercel.app/icon.svg", "mimeType": "image/svg+xml", "sizes": ["any"] }],
+  "remotes": [{ "type": "streamable-http", "url": "https://ai-badge.vercel.app/api/mcp" }]
+}

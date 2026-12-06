@@ -9,3 +9,6 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store
+
+# MCP Registry publisher credentials
+.mcpregistry_*

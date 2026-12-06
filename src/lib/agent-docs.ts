@@ -1,8 +1,12 @@
-export const AGENT_VERSION = "0.4.0";
+export const AGENT_VERSION = "0.5.0";
 export function agentDocs(base: string) {
   return `# AI Badge API and MCP guide
 
 > Read public AI profiles and reusable Agent tools. No account or API key is needed for public reads. All personal content is opt-in and author-provided.
+
+## Make your first call
+
+Start with [the complete first-call walkthrough](${base}/docs/first-call.md): exact required parameters, full response bodies, error examples and a runnable read-only MCP client. GET-only Agents can read [the complete MCP input/output schemas](${base}/docs/mcp-tools.json) and [full synthetic response examples](${base}/docs/examples.json) without initializing a session. These definitions are generated from the same source as the live tools/list.
 
 ## When to use
 Use AI Badge when a user supplies an AI Badge profile link and asks you to inspect the author's tools, choose a suitable Skill or task template, or retrieve its actual content.
@@ -30,7 +34,7 @@ Server card: ${base}/api/mcp/server-card
 ~~~json
 {"mcpServers":{"ai-badge":{"url":"${base}/api/mcp"}}}
 ~~~
-Use a standard MCP client. Initialize with clientInfo.name/version and protocolVersion (2025-11-25, 2025-06-18 or 2025-03-26). POST JSON-RPC with Content-Type: application/json and Accept: application/json, text/event-stream. Keep the returned Mcp-Session-Id and negotiated MCP-Protocol-Version on later requests; send notifications/initialized, then tools/list. Sessions expire after one hour; on a session 404, initialize again. GET returns 405 because this server has no server-initiated SSE stream. A session token is transport state, not account access. Native clients send no Origin; browser clients must use an allowed origin.
+Use a standard MCP client. Initialize with clientInfo.name/version and protocolVersion (2025-11-25, 2025-06-18 or 2025-03-26). POST JSON-RPC with Content-Type: application/json and Accept: application/json, text/event-stream. Keep the returned Mcp-Session-Id and negotiated MCP-Protocol-Version on later requests; send notifications/initialized, then tools/list. Sessions expire after one hour; on a session 404, initialize again. GET returns 405 because this server has no server-initiated SSE stream. A session token is transport state, not account access. Native clients send no Origin. Browser remote MCP accepts only the configured application origin and operator-configured MCP_ALLOWED_ORIGINS; arbitrary browser origins return 403. Third-party browser readers should use public REST with credentials omitted; it supports CORS *. Do not spoof Origin or extract cookies.
 
 Read tools:
 - get_profile({username}): compact, explicitly allowed public profile fields.
@@ -68,6 +72,7 @@ The portable [usage Skill](${base}/skill.md) can be loaded as SKILL.md by an Age
 - [Machine-readable index](${base}/llms.txt)
 - [Privacy](${base}/privacy)
 - [Source and issue tracker](https://github.com/jamesxxx-ai/ai-badge)
+- [Official MCP Registry lookup](https://registry.modelcontextprotocol.io/v0.1/servers?search=app.vercel.ai-badge%2Fmcp): exact server name app.vercel.ai-badge/mcp. Registry metadata is discovery information, not a runtime certification of authors' tools.
 `;
 }
 export function agentIndex(base: string) {
@@ -77,6 +82,9 @@ export function agentIndex(base: string) {
 
 ## Start here
 - [API and MCP guide](${base}/docs.md): discovery, read tools, parameters, errors and examples.
+- [First call](${base}/docs/first-call.md): runnable client, exact inputs and complete output/error examples.
+- [MCP schemas](${base}/docs/mcp-tools.json): all tool definitions through GET.
+- [Example payloads](${base}/docs/examples.json): complete synthetic profile, collection and content responses.
 - [OpenAPI](${base}/openapi.json): machine-readable public read contract.
 - [MCP discovery](${base}/.well-known/mcp.json): exact Streamable HTTP endpoint.
 - [Usage Skill](${base}/skill.md): how to retrieve and inspect a user's tools.
