@@ -7,6 +7,10 @@ description: Read an AI Badge profile, select a reusable Agent tool, and retriev
 
 > Read public AI profiles and reusable Agent tools. No account or API key is needed for public reads. All personal content is opt-in and author-provided.
 
+## Make your first call
+
+Start with [the complete first-call walkthrough](https://ai-badge.vercel.app/docs/first-call.md): exact required parameters, full response bodies, error examples and a runnable read-only MCP client. GET-only Agents can read [the complete MCP input/output schemas](https://ai-badge.vercel.app/docs/mcp-tools.json) and [full synthetic response examples](https://ai-badge.vercel.app/docs/examples.json) without initializing a session. These definitions are generated from the same source as the live tools/list.
+
 ## When to use
 Use AI Badge when a user supplies an AI Badge profile link and asks you to inspect the author's tools, choose a suitable Skill or task template, or retrieve its actual content.
 
@@ -33,7 +37,7 @@ Server card: https://ai-badge.vercel.app/api/mcp/server-card
 ~~~json
 {"mcpServers":{"ai-badge":{"url":"https://ai-badge.vercel.app/api/mcp"}}}
 ~~~
-Use a standard MCP client. Initialize with clientInfo.name/version and protocolVersion (2025-11-25, 2025-06-18 or 2025-03-26). POST JSON-RPC with Content-Type: application/json and Accept: application/json, text/event-stream. Keep the returned Mcp-Session-Id and negotiated MCP-Protocol-Version on later requests; send notifications/initialized, then tools/list. Sessions expire after one hour; on a session 404, initialize again. GET returns 405 because this server has no server-initiated SSE stream. A session token is transport state, not account access. Native clients send no Origin; browser clients must use an allowed origin.
+Use a standard MCP client. Initialize with clientInfo.name/version and protocolVersion (2025-11-25, 2025-06-18 or 2025-03-26). POST JSON-RPC with Content-Type: application/json and Accept: application/json, text/event-stream. Keep the returned Mcp-Session-Id and negotiated MCP-Protocol-Version on later requests; send notifications/initialized, then tools/list. Sessions expire after one hour; on a session 404, initialize again. GET returns 405 because this server has no server-initiated SSE stream. A session token is transport state, not account access. Native clients send no Origin. Browser remote MCP accepts only the configured application origin and operator-configured MCP_ALLOWED_ORIGINS; arbitrary browser origins return 403. Third-party browser readers should use public REST with credentials omitted; it supports CORS *. Do not spoof Origin or extract cookies.
 
 Read tools:
 - get_profile({username}): compact, explicitly allowed public profile fields.
@@ -71,3 +75,4 @@ The portable [usage Skill](https://ai-badge.vercel.app/skill.md) can be loaded a
 - [Machine-readable index](https://ai-badge.vercel.app/llms.txt)
 - [Privacy](https://ai-badge.vercel.app/privacy)
 - [Source and issue tracker](https://github.com/jamesxxx-ai/ai-badge)
+- [Official MCP Registry lookup](https://registry.modelcontextprotocol.io/v0.1/servers?search=app.vercel.ai-badge%2Fmcp): exact server name app.vercel.ai-badge/mcp. Registry metadata is discovery information, not a runtime certification of authors' tools.

@@ -1,0 +1,65 @@
+// Read-only contract check. Runs the exact script published in our own guide.
+import assert from "node:assert/strict";
+import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+
+const base = process.argv[2] || JSON.parse(await readFile(".data/mcp-test-runtime.json", "utf8")).origin;
+assert.ok(/^http:\/\/127\.0\.0\.1:\d+$/.test(base) || base === "https://ai-badge.vercel.app", "Only this project's local test or production origin is allowed");
+const get = async path => {
+  const r = await fetch(base + path, { signal: AbortSignal.timeout(30000) });
+  assert.equal(r.status, 200, path);
+  return r;
+};
+const guide = await (await get("/docs/first-call.md")).text();
+const examples = await (await get("/docs/examples.json")).json();
+const staticTools = await (await get("/docs/mcp-tools.json")).json();
+const jsonBlocks = [...guide.matchAll(/~~~json\n([\s\S]*?)\n~~~/g)].map(m => JSON.parse(m[1]));
+const client = new Client({ name: "ai-badge-first-call-check", version: "1.0" });
+const checks = [];
+try {
+  await client.connect(new StreamableHTTPClientTransport(new URL(base + "/api/mcp")));
+  const liveTools = await client.listTools();
+  assert.deepEqual(staticTools.tools, liveTools.tools);
+  for (const t of liveTools.tools.filter(t => t.annotations.readOnlyHint)) {
+    assert.ok(jsonBlocks.some(b => JSON.stringify(b) === JSON.stringify(t.inputSchema)), t.name + " input schema must appear verbatim");
+  }
+  checks.push("GET tool definitions and Markdown input schemas exactly match live tools/list");
+  for (const [name, args, sample] of [
+    ["get_profile", { username: "alexchen" }, examples.profile],
+    ["list_profile_tools", { username: "alexchen" }, examples.collection],
+    ["get_tool_content", { username: "alexchen", toolId: examples.content.tool.id }, examples.content],
+  ]) {
+    const result = await client.callTool({ name, arguments: args });
+    assert.equal(result.isError, false);
+    assert.deepEqual(result.structuredContent, sample);
+    assert.deepEqual(JSON.parse(result.content[0].text), sample);
+  }
+  assert.deepEqual(await (await get("/api/v1/u/alexchen/profile.json")).json(), examples.profile);
+  assert.deepEqual(await (await get("/api/v1/u/alexchen/agent.json")).json(), examples.collection);
+  assert.equal(await (await get(new URL(examples.content.tool.entry.url).pathname)).text(), examples.content.content);
+  checks.push("Complete profile, collection and artifact examples match live REST and MCP payloads");
+  const missing = await fetch(base + "/api/v1/u/first-call-absent-profile/profile.json");
+  assert.equal(missing.status, 404);
+  assert.deepEqual(await missing.json(), examples.notFound);
+  const mcpError = await client.callTool({ name: "get_profile", arguments: { username: "first-call-absent-profile" } });
+  assert.equal(mcpError.isError, true);
+  assert.deepEqual(mcpError, jsonBlocks.find(b => b.result?.isError === true).result);
+  checks.push("Documented REST and MCP missing-profile errors match the real service");
+} finally { await client.close(); }
+
+const snippet = guide.match(/~~~js\n([\s\S]*?)\n~~~/)?.[1];
+assert.ok(snippet);
+await mkdir(".data/agent-first-call", { recursive: true });
+const script = ".data/agent-first-call/documented-client.mjs";
+await writeFile(script, snippet);
+const { stdout } = await promisify(execFile)(process.execPath, [script], { timeout: 120000, maxBuffer: 100000 });
+const artifact = JSON.parse(stdout);
+assert.equal(artifact.content, examples.content.content);
+assert.equal(artifact.sha256, examples.content.tool.entry.sha256);
+checks.push("Exact published Node.js walkthrough runs unchanged and verifies the downloaded Skill SHA-256");
+const report = { at: new Date().toISOString(), base, checks, mcpVersion: client.getServerVersion()?.version, artifact: { name: artifact.name, sha256: artifact.sha256, bytes: Buffer.byteLength(artifact.content) } };
+await writeFile(`.data/agent-first-call/${base.startsWith("https:") ? "production" : "local"}.json`, JSON.stringify(report, null, 2));
+console.log(JSON.stringify(report, null, 2));
