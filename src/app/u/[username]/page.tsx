@@ -39,6 +39,7 @@ export async function generateMetadata({
   return {
     title,
     description,
+    alternates: data.visibility.allowAgentRead ? { types: { "application/json": `${baseUrl}/api/u/${encodeURIComponent(data.user.username)}/agent.json` } } : undefined,
     openGraph: {
       title,
       description,

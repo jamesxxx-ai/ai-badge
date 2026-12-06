@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { ProvenanceBadge, DemoProvenanceContext } from "./ProvenanceBadge";
 import { ToolIcon } from "./ToolIcon";
 import { ActivityHeatmapSection } from "./ActivityHeatmap";
+import { AiCreationsSection } from "./AiCreationsSection";
 import type { loadPublicProfileByUsername } from "@/lib/profile-loader";
 import {
   MapPin,
@@ -349,6 +350,8 @@ export function ProfileShowcaseCard({
           )}
         </section>
       )}
+
+      <AiCreationsSection items={data.selfReported.creations} isDemo={isDemo} manifestUrl={data.visibility.allowAgentRead ? `/api/u/${encodeURIComponent(data.user.username)}/agent.json` : undefined} />
 
       {/* 4A. Highlighted Published MCP Services */}
       {data.github && data.github.publishedMcp.length > 0 && (

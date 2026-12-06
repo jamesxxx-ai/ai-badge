@@ -1,6 +1,7 @@
 import { prisma } from "./db";
 import { isPublicPreview } from "./deployment-mode";
 import { createDemoProfile } from "./demo-profile";
+import { readAiCreations } from "./ai-creations-input";
 import {
   buildHeatmapGrid,
   calculateActivityScore,
@@ -78,6 +79,7 @@ async function loadDatabaseProfile(
     showCity: true,
     showSpecialties: true,
     showProducts: true,
+    showCreations: true,
     showAwards: true,
     showSocials: true,
     showCurrentStatus: true,
@@ -186,6 +188,7 @@ async function loadDatabaseProfile(
     },
     visibility: vis,
     selfReported: {
+      creations: readAiCreations(self?.creationsJson, vis.showCreations, bypass),
       bio: bypass || vis.showBio ? self?.bio ?? null : null,
       city: bypass || vis.showCity ? self?.city ?? null : null,
       specialties:

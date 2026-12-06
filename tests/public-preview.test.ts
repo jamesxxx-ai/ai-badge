@@ -29,6 +29,13 @@ describe("public preview deployment without a database", () => {
     expect(middleware(new NextRequest("https://example.com/dashboard")).headers.get("location")).toBe("https://example.com/try");
   });
 
+  it("exposes only read-only synthetic Agent resources in preview", () => {
+    vi.stubEnv("PUBLIC_PREVIEW", "true");
+    expect(middleware(new NextRequest("https://example.com/api/u/alexchen/agent.json")).status).toBe(200);
+    expect(middleware(new NextRequest("https://example.com/api/u/alexchen/agent.json", { method: "POST" })).status).toBe(503);
+    expect(middleware(new NextRequest("https://example.com/api/u/real-user/agent.json")).status).toBe(503);
+  });
+
   it("leaves database-backed mode available and allows an explicit preview override", () => {
     vi.stubEnv("DATABASE_URL", "postgresql://localhost/unused-test");
     vi.stubEnv("PUBLIC_PREVIEW", "false");

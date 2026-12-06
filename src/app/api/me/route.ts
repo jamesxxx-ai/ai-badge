@@ -94,9 +94,11 @@ export async function PATCH(req: NextRequest) {
             currentStatus: sp.currentStatus ?? "HIDDEN",
             linkedinProfileUrl: sp.linkedinProfileUrl?.trim() || null,
             productLinksJson: (sp.productLinks ?? []).slice(0, 10),
+            creationsJson: sp.creations ?? [],
             hackathonAwardsJson: (sp.hackathonAwards ?? []).slice(0, 10),
           },
           update: {
+            ...(sp.creations !== undefined ? { creationsJson: sp.creations } : {}),
             ...(sp.bio !== undefined ? { bio: sp.bio.slice(0, 500) } : {}),
             ...(sp.city !== undefined ? { city: sp.city.slice(0, 80) } : {}),
             ...(sp.specialties !== undefined
@@ -136,6 +138,7 @@ export async function PATCH(req: NextRequest) {
           "showCity",
           "showSpecialties",
           "showProducts",
+          "showCreations",
           "showAwards",
           "showSocials",
           "showCurrentStatus",

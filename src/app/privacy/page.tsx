@@ -37,7 +37,7 @@ export default async function PrivacyPage() {
           </p>
 
           <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
-            <strong>🔒 零对话内容收集声明：</strong>
+            <strong>🔒 MCP 验证不读取对话：</strong>
             当你使用 Cursor、Claude、Gemini CLI、Codex、Windsurf、ChatGPT 或 Cline 连接我们的远程 MCP 服务（<code>/api/mcp</code>）时，服务端<strong>仅接收一次性验证码（如 7F3K-92QX）以及 MCP 协议握手阶段客户端自动上报的 <code>clientInfo.name</code> 和 <code>clientInfo.version</code></strong>。verify 接口只接受验证码参数，不请求读取对话或文件。请不要把提示词、代码或文件内容放入验证码字段。MCP 客户端名称由客户端自行上报，连接徽章不代表官方身份、订阅或能力认证。
           </div>
 
@@ -66,6 +66,9 @@ export default async function PrivacyPage() {
               </li>
               <li>
                 <strong>自述信息：</strong>你主动填写的个人简介、城市、擅长标签、产品链接、黑客松奖项与求职/招聘状态。
+              </li>
+              <li>
+                <strong>我构建的 Agent 工具：</strong>你主动提交的作品名称、类型、简介、适用 Agent、使用链接、模板正文和使用说明会随资料保存。公开作品可被访客复制或下载；隐藏单件作品或关闭整个分区后，其链接与正文不会出现在公开名片中。已被别人复制的内容无法远程撤回。开放 Agent 读取接口时，公开工具的运行条件与实际内容入口可通过 JSON 清单和正文接口获取。关闭该接口后不再提供这些入口，但公开名片上的内容仍可被访客阅读。作品及兼容性为作者自述，与 MCP 连接验证分开展示。
               </li>
             </ul>
           </section>
