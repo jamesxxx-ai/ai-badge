@@ -241,7 +241,7 @@ export async function syncGithubForUser(params: {
     try {
       bearerToken = decryptSecret(account.encryptedAccessToken);
     } catch {
-      bearerToken = null;
+      throw new Error("OAuth credential unavailable; reauthorization required");
     }
   }
   if (!bearerToken && process.env.GITHUB_PUBLIC_TOKEN) {
@@ -255,6 +255,7 @@ export async function syncGithubForUser(params: {
       return await syncViaGraphql({
         userId: params.userId,
         login,
+        expectedAccount: account,
         bearerToken,
         rules,
       });
@@ -262,11 +263,13 @@ export async function syncGithubForUser(params: {
       return await syncViaOfficialPublicRest({
         userId: params.userId,
         login,
+        expectedAccount: account,
         rules,
       });
     }
   } catch (err) {
-    const errMsg = err instanceof Error ? err.message : String(err);
+    const errMsg = err instanceof Error && /HTTP 401/.test(err.message) ? "Authorization expired (HTTP 401)" : "Platform sync failed";
+    await prisma.connectedAccount.updateMany({where:{userId:params.userId,provider:"GITHUB",encryptedAccessToken:account?.encryptedAccessToken??null},data:{lastSyncStatus:errMsg.includes("401")?"REAUTH_REQUIRED":"STALE",lastSyncError:errMsg}});
     // Preserve last successful snapshot when upstream fails!
     if (existingSnapshot) {
       return await prisma.githubSnapshot.update({
@@ -285,6 +288,7 @@ export async function syncGithubForUser(params: {
 async function syncViaGraphql(params: {
   userId: string;
   login: string;
+  expectedAccount: { id:string; encryptedAccessToken:string|null } | null;
   bearerToken: string;
   rules: AiRepoRules;
 }) {
@@ -293,6 +297,7 @@ async function syncViaGraphql(params: {
     data?: {
       user?: {
         login: string;
+  expectedAccount: { id:string; encryptedAccessToken:string|null } | null;
         avatarUrl: string;
         url: string;
         repositories: {
@@ -441,6 +446,7 @@ async function syncViaGraphql(params: {
   }
 
   return await persistGithubSnapshot({
+    expectedAccount: params.expectedAccount,
     userId: params.userId,
     githubUsername: ghUser.login,
     avatarUrl: ghUser.avatarUrl,
@@ -469,6 +475,7 @@ async function syncViaGraphql(params: {
 async function syncViaOfficialPublicRest(params: {
   userId: string;
   login: string;
+  expectedAccount: { id:string; encryptedAccessToken:string|null } | null;
   rules: AiRepoRules;
 }) {
   const headers = {
@@ -479,6 +486,7 @@ async function syncViaOfficialPublicRest(params: {
   const [userProfile, reposPage1, prSearch, publicEvents] = await Promise.all([
     fetchExternalJson<{
       login: string;
+  expectedAccount: { id:string; encryptedAccessToken:string|null } | null;
       avatar_url: string;
       html_url: string;
       public_repos: number;
@@ -632,6 +640,7 @@ async function syncViaOfficialPublicRest(params: {
     "官方 GitHub REST 公共口径（免令牌模式）：统计已合并进他人公开仓库的 PR 涉及仓库数与近期公开贡献事件涉及的外部仓库并集；完成 GitHub OAuth 授权后自动升级为完整 GraphQL repositoriesContributedTo + 365 天 contributionCalendar 口径。";
 
   return await persistGithubSnapshot({
+    expectedAccount: params.expectedAccount,
     userId: params.userId,
     githubUsername: userProfile.login,
     avatarUrl: userProfile.avatar_url,
@@ -659,6 +668,7 @@ async function syncViaOfficialPublicRest(params: {
 }
 
 async function persistGithubSnapshot(data: {
+  expectedAccount: { id:string; encryptedAccessToken:string|null } | null;
   userId: string;
   githubUsername: string;
   avatarUrl: string | null;
@@ -779,9 +789,10 @@ async function persistGithubSnapshot(data: {
 
   await prisma.connectedAccount
     .updateMany({
-      where: { userId: data.userId, provider: "GITHUB" },
+      where: { userId: data.userId, provider: "GITHUB", id:data.expectedAccount?.id??"absent-account", encryptedAccessToken:data.expectedAccount?.encryptedAccessToken },
       data: {
         lastSyncedAt: now,
+          metricsVerifiedAt: now,
         lastSyncStatus: "OK",
         lastSyncError: null,
         metricsJson: {

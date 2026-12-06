@@ -1,3 +1,4 @@
+import { OAuthRefreshError, refreshProviderToken } from "./oauth-refresh";
 import { prisma } from "../db";
 import { decryptSecret, encryptSecret, generatePkcePair, signPayload, verifySignedPayload } from "../crypto";
 import { fetchExternalJson } from "../http-client";
@@ -140,7 +141,7 @@ export async function exchangeOAuthCodeAndFetchProfile(params: {
         refresh_token?: string;
         expires_in?: number;
         scope?: string;
-      }>("https://api.twitter.com/2/oauth2/token", {
+      }>("https://api.x.com/2/oauth2/token", {
         method: "POST",
         headers: {
           Authorization: `Basic ${basicAuth}`,
@@ -168,7 +169,7 @@ export async function exchangeOAuthCodeAndFetchProfile(params: {
           };
         };
       }>(
-        "https://api.twitter.com/2/users/me?user.fields=profile_image_url,public_metrics,description",
+        "https://api.x.com/2/users/me?user.fields=profile_image_url,public_metrics,description",
         {
           headers: { Authorization: `Bearer ${tokenResp.access_token}` },
         }
@@ -186,11 +187,11 @@ export async function exchangeOAuthCodeAndFetchProfile(params: {
         refreshToken: tokenResp.refresh_token ?? null,
         expiresIn: tokenResp.expires_in ?? null,
         scopes: tokenResp.scope ?? "tweet.read users.read offline.access",
-        metrics: {
-          followersCount: u.public_metrics?.followers_count ?? 0,
-          followingCount: u.public_metrics?.following_count ?? 0,
-          postsCount: u.public_metrics?.tweet_count ?? 0,
-        },
+        metrics: u.public_metrics ? {
+          followersCount: u.public_metrics.followers_count,
+          followingCount: u.public_metrics.following_count,
+          postsCount: u.public_metrics.tweet_count,
+        } : {},
       };
     }
 
@@ -253,9 +254,9 @@ export async function exchangeOAuthCodeAndFetchProfile(params: {
         expiresIn: tokenResp.expires_in ?? null,
         scopes: tokenResp.scope ?? "youtube.readonly",
         metrics: {
-          subscriberCount: Number(ch.statistics.subscriberCount || 0),
-          videoCount: Number(ch.statistics.videoCount || 0),
-          viewCount: Number(ch.statistics.viewCount || 0),
+          subscriberCount: ch.statistics.subscriberCount === undefined ? null : Number(ch.statistics.subscriberCount),
+          videoCount: ch.statistics.videoCount === undefined ? null : Number(ch.statistics.videoCount),
+          viewCount: ch.statistics.viewCount === undefined ? null : Number(ch.statistics.viewCount),
         },
       };
     }
@@ -440,7 +441,11 @@ export async function saveConnectedAccountEncrypted(params: {
     ? new Date(now.getTime() + params.expiresIn * 1000)
     : null;
 
-  return await prisma.connectedAccount.upsert({
+  return prisma.$transaction(async tx => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${params.userId} FOR UPDATE`;
+    const existing = await tx.connectedAccount.findUnique({ where: { userId_provider: { userId: params.userId, provider: params.providerEnum } } });
+    const sameIdentity = existing?.providerAccountId === params.providerAccountId;
+    return await tx.connectedAccount.upsert({
     where: {
       userId_provider: {
         userId: params.userId,
@@ -456,11 +461,15 @@ export async function saveConnectedAccountEncrypted(params: {
       avatarUrl: params.avatarUrl,
       profileUrl: params.profileUrl,
       encryptedAccessToken,
-      encryptedRefreshToken,
+      encryptedRefreshToken: encryptedRefreshToken || (sameIdentity ? existing?.encryptedRefreshToken : null),
       tokenExpiresAt,
       scopes: params.scopes,
       metricsJson: params.metrics,
       isPublic: true,
+      verificationMethod: params.accessToken ? "OAUTH" : "PUBLIC_API",
+      verifiedAt: params.accessToken ? (sameIdentity ? existing?.verifiedAt ?? now : now) : null,
+      metricsVerifiedAt: params.accessToken && ["X", "YOUTUBE"].includes(params.providerEnum) && Object.keys(params.metrics).length > 0 ? now : sameIdentity ? existing?.metricsVerifiedAt : null,
+      refreshLeaseId: null, refreshLeaseUntil: null,
       lastSyncedAt: now,
       lastSyncStatus: "OK",
       lastSyncError: null,
@@ -472,14 +481,19 @@ export async function saveConnectedAccountEncrypted(params: {
       avatarUrl: params.avatarUrl,
       profileUrl: params.profileUrl,
       encryptedAccessToken,
-      encryptedRefreshToken,
+      encryptedRefreshToken: encryptedRefreshToken || (sameIdentity ? existing?.encryptedRefreshToken : null),
       tokenExpiresAt,
       scopes: params.scopes,
       metricsJson: params.metrics,
+      verificationMethod: params.accessToken ? "OAUTH" : "PUBLIC_API",
+      verifiedAt: params.accessToken ? (sameIdentity ? existing?.verifiedAt ?? now : now) : null,
+      metricsVerifiedAt: params.accessToken && ["X", "YOUTUBE"].includes(params.providerEnum) && Object.keys(params.metrics).length > 0 ? now : sameIdentity ? existing?.metricsVerifiedAt : null,
+      refreshLeaseId: null, refreshLeaseUntil: null,
       lastSyncedAt: now,
       lastSyncStatus: "OK",
       lastSyncError: null,
     },
+  });
   });
 }
 
@@ -489,7 +503,8 @@ export async function saveConnectedAccountEncrypted(params: {
  */
 export async function refreshAllUserPlatforms(
   userId: string,
-  force: boolean = false
+  force: boolean = false,
+  deadlineMs = Infinity
 ) {
   const accounts = await prisma.connectedAccount.findMany({
     where: { userId },
@@ -498,6 +513,8 @@ export async function refreshAllUserPlatforms(
   const results: Record<string, { status: string; error?: string }> = {};
 
   for (const acc of accounts) {
+    if (Date.now() >= deadlineMs - 1000) { results[acc.provider] = { status: "DEFERRED" }; continue; }
+    if (acc.lastSyncStatus === "REAUTH_REQUIRED") { results[acc.provider] = { status: "REAUTH_REQUIRED" }; continue; }
     const isFresh =
       !force &&
       acc.lastSyncedAt &&
@@ -507,15 +524,18 @@ export async function refreshAllUserPlatforms(
       continue;
     }
 
+    let expectedAccessToken = acc.encryptedAccessToken;
     try {
       if (acc.provider === "GITHUB") {
-        await syncGithubForUser({ userId, force });
-        results.GITHUB = { status: "OK" };
+        const snapshot = await syncGithubForUser({ userId, force });
+        results.GITHUB = { status: snapshot.syncStatus };
       } else if (acc.provider === "HUGGINGFACE") {
-        await syncHuggingFaceForUser({ userId, force });
-        results.HUGGINGFACE = { status: "OK" };
+        const snapshot = await syncHuggingFaceForUser({ userId, force });
+        results.HUGGINGFACE = { status: snapshot.syncStatus };
       } else if (acc.provider === "X" && acc.encryptedAccessToken) {
-        const token = decryptSecret(acc.encryptedAccessToken);
+        const refreshed = await refreshProviderToken(acc.id);
+        const token = refreshed.accessToken;
+        expectedAccessToken = refreshed.encryptedAccessToken;
         const resp = await fetchExternalJson<{
           data: {
             public_metrics?: {
@@ -525,17 +545,19 @@ export async function refreshAllUserPlatforms(
             };
           };
         }>(
-          "https://api.twitter.com/2/users/me?user.fields=public_metrics",
+          "https://api.x.com/2/users/me?user.fields=public_metrics",
           { headers: { Authorization: `Bearer ${token}` } }
         );
-        await prisma.connectedAccount.update({
-          where: { id: acc.id },
+        if (!resp.data.public_metrics) throw new Error("X metrics unavailable");
+        await prisma.connectedAccount.updateMany({
+          where: { id: acc.id, providerAccountId: acc.providerAccountId, encryptedAccessToken: expectedAccessToken },
           data: {
             metricsJson: {
               followersCount: resp.data.public_metrics?.followers_count ?? 0,
               followingCount: resp.data.public_metrics?.following_count ?? 0,
               postsCount: resp.data.public_metrics?.tweet_count ?? 0,
             },
+            metricsVerifiedAt: new Date(),
             lastSyncedAt: new Date(),
             lastSyncStatus: "OK",
             lastSyncError: null,
@@ -543,7 +565,9 @@ export async function refreshAllUserPlatforms(
         });
         results.X = { status: "OK" };
       } else if (acc.provider === "YOUTUBE" && acc.encryptedAccessToken) {
-        const token = decryptSecret(acc.encryptedAccessToken);
+        const refreshed = await refreshProviderToken(acc.id);
+        const token = refreshed.accessToken;
+        expectedAccessToken = refreshed.encryptedAccessToken;
         const yt = await fetchExternalJson<{
           items?: Array<{
             statistics: {
@@ -557,15 +581,17 @@ export async function refreshAllUserPlatforms(
           { headers: { Authorization: `Bearer ${token}` } }
         );
         const ch = yt.items?.[0];
+        if (!ch) throw new Error("YouTube channel unavailable");
         if (ch) {
-          await prisma.connectedAccount.update({
-            where: { id: acc.id },
+          await prisma.connectedAccount.updateMany({
+            where: { id: acc.id, providerAccountId: acc.providerAccountId, encryptedAccessToken: expectedAccessToken },
             data: {
               metricsJson: {
-                subscriberCount: Number(ch.statistics.subscriberCount || 0),
-                videoCount: Number(ch.statistics.videoCount || 0),
-                viewCount: Number(ch.statistics.viewCount || 0),
+                subscriberCount: ch.statistics.subscriberCount === undefined ? null : Number(ch.statistics.subscriberCount),
+                videoCount: ch.statistics.videoCount === undefined ? null : Number(ch.statistics.videoCount),
+                viewCount: ch.statistics.viewCount === undefined ? null : Number(ch.statistics.viewCount),
               },
+              metricsVerifiedAt: new Date(),
               lastSyncedAt: new Date(),
               lastSyncStatus: "OK",
               lastSyncError: null,
@@ -574,28 +600,18 @@ export async function refreshAllUserPlatforms(
         }
         results.YOUTUBE = { status: "OK" };
       } else if (acc.provider === "LINKEDIN") {
-        // LinkedIn OIDC only verifies account ownership; no scraping allowed
-        await prisma.connectedAccount.update({
-          where: { id: acc.id },
-          data: {
-            lastSyncedAt: new Date(),
-            lastSyncStatus: "OK",
-          },
-        });
-        results.LINKEDIN = { status: "OK" };
+        // Ownership is not a metric refresh. Never advance its evidence timestamp without a request.
+        if (acc.tokenExpiresAt && acc.tokenExpiresAt.getTime() <= Date.now()) throw new OAuthRefreshError("REAUTH_REQUIRED");
+        results.LINKEDIN = { status: "OWNERSHIP_ONLY" };
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      await prisma.connectedAccount
-        .update({
-          where: { id: acc.id },
-          data: {
-            lastSyncStatus: "STALE",
-            lastSyncError: msg.slice(0, 240),
-          },
-        })
-        .catch(() => {});
-      results[acc.provider] = { status: "STALE_PRESERVED", error: msg };
+      if (err instanceof OAuthRefreshError && err.code === "REFRESH_BUSY") { results[acc.provider] = { status: "REFRESH_BUSY" }; continue; }
+      const reauth = (err instanceof OAuthRefreshError && err.code === "REAUTH_REQUIRED") || (err instanceof Error && /HTTP 401|reauthorization required/.test(err.message));
+      const status = reauth ? "REAUTH_REQUIRED" : "STALE";
+      // Never persist the provider's body: it may echo credentials or personal data.
+      await prisma.connectedAccount.updateMany({ where: { id: acc.id, encryptedAccessToken: expectedAccessToken, refreshLeaseId: null }, data: { lastSyncStatus: status, lastSyncError: reauth ? "授权失效，请重新授权" : "同步失败，保留上次数据" } });
+      results[acc.provider] = { status };
+
     }
   }
 

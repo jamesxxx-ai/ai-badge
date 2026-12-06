@@ -57,7 +57,7 @@ export async function syncHuggingFaceForUser(params: {
     try {
       headers.Authorization = `Bearer ${decryptSecret(account.encryptedAccessToken)}`;
     } catch {
-      // Public API still works without auth header
+      throw new Error("OAuth credential unavailable; reauthorization required");
     }
   }
 
@@ -232,9 +232,10 @@ export async function syncHuggingFaceForUser(params: {
 
     await prisma.connectedAccount
       .updateMany({
-        where: { userId: params.userId, provider: "HUGGINGFACE" },
+        where: { userId: params.userId, provider: "HUGGINGFACE", providerAccountId: account?.providerAccountId, encryptedAccessToken: account?.encryptedAccessToken },
         data: {
           lastSyncedAt: now,
+          metricsVerifiedAt: now,
           lastSyncStatus: "OK",
           lastSyncError: null,
           metricsJson: {
@@ -251,7 +252,8 @@ export async function syncHuggingFaceForUser(params: {
     await recomputeUserActivityInDb(params.userId);
     return saved;
   } catch (err) {
-    const errMsg = err instanceof Error ? err.message : String(err);
+    const errMsg = err instanceof Error && /HTTP 401/.test(err.message) ? "Authorization expired (HTTP 401)" : "Platform sync failed";
+    await prisma.connectedAccount.updateMany({where:{userId:params.userId,provider:"HUGGINGFACE",encryptedAccessToken:account?.encryptedAccessToken??null},data:{lastSyncStatus:errMsg.includes("401")?"REAUTH_REQUIRED":"STALE",lastSyncError:errMsg}});
     if (existing) {
       return await prisma.huggingFaceSnapshot.update({
         where: { userId: params.userId },

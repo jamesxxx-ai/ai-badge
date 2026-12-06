@@ -1,3 +1,6 @@
+import { syncCreationChecks } from "@/lib/static-checks";
+import { refreshSearchIndex, loadOwnDiscoverability } from "@/lib/search-index";
+import { defaultVisibility } from "@/lib/visibility";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import {
@@ -8,7 +11,7 @@ import {
 } from "@/lib/auth";
 import { loadPublicProfileByUsername } from "@/lib/profile-loader";
 import { isProviderConfigured } from "@/lib/providers/oauth";
-import { profilePatchSchema, deleteAccountSchema } from "@/lib/profile-input";
+import { profilePatchSchema, deleteAccountSchema, visibilityKeys } from "@/lib/profile-input";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -50,6 +53,7 @@ export async function GET() {
     },
     connectedAccounts,
     profile: fullData,
+    discoverability: await loadOwnDiscoverability(user.id),
   });
 }
 
@@ -67,6 +71,12 @@ export async function PATCH(req: NextRequest) {
 
   try {
     await prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+      const existing = await tx.user.findUnique({ where: { id: user.id }, include: { selfProfile: true, visibilitySetting: true } });
+      const nextVisibility = { ...defaultVisibility, ...existing?.visibilitySetting, ...body.visibility };
+      const nextSelf = { ...existing?.selfProfile, ...body.selfProfile };
+      if (body.visibility?.discoverable === true && (!nextVisibility.allowAgentRead || !(nextVisibility.showBio && nextSelf.bio?.trim()) && !(nextVisibility.showSpecialties && nextSelf.specialties?.length))) throw new Error("DISCOVERY_REQUIREMENTS");
+      if (!nextVisibility.allowAgentRead || !nextVisibility.discoverable) await tx.profileSearchIndex.deleteMany({ where: { userId: user.id } });
 
       if (body.displayName !== undefined || body.avatarUrl !== undefined) {
         await tx.user.update({
@@ -126,28 +136,8 @@ export async function PATCH(req: NextRequest) {
       }
 
       if (body.visibility) {
-        const allowedKeys = [
-          "showToolsWall",
-          "showSelfReportedTools",
-          "showGithub",
-          "showHuggingFace",
-          "showMcpServices",
-          "showHeatmap",
-          "showActivityScore",
-          "showBio",
-          "showCity",
-          "showSpecialties",
-          "showProducts",
-          "showCreations",
-          "showAwards",
-          "showSocials",
-          "showCurrentStatus",
-          "allowAgentRead",
-          "showOnLeaderboard",
-        ] as const;
-
         const cleanVis: Record<string, boolean> = {};
-        for (const k of allowedKeys) {
+        for (const k of visibilityKeys) {
           if (typeof body.visibility[k] === "boolean") {
             cleanVis[k] = body.visibility[k]!;
           }
@@ -155,15 +145,18 @@ export async function PATCH(req: NextRequest) {
 
         await tx.visibilitySetting.upsert({
           where: { userId: user.id },
-          create: { userId: user.id, allowAgentRead: false, showOnLeaderboard: false, ...cleanVis },
-          update: cleanVis,
+          create: { userId: user.id, allowAgentRead: false, showOnLeaderboard: false, ...cleanVis, discoverableSince: cleanVis.discoverable ? new Date() : null },
+          update: { ...cleanVis, ...(cleanVis.discoverable === true ? { discoverableSince: existing?.visibilitySetting?.discoverableSince ?? new Date() } : cleanVis.discoverable === false ? { discoverableSince: null } : {}) },
         });
       }
     });
-  } catch {
+  } catch (e) {
+    if (e instanceof Error && e.message === "DISCOVERY_REQUIREMENTS") return NextResponse.json({ error: "请先开启 Agent 读取，并公开简介或至少一个技能标签。" }, { status: 400 });
     return NextResponse.json({ error: "保存失败，内容未更新，请稍后重试。" }, { status: 500 });
   }
 
+  try { await syncCreationChecks(user.id); } catch { console.warn("Creation checks deferred; profile saved"); }
+  await refreshSearchIndex(user.id);
   return NextResponse.json({ ok: true });
 }
 

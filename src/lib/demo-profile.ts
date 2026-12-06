@@ -1,3 +1,4 @@
+import { emptyAccountEvidence } from "./verification-summary";
 import type { PublicProfile } from "./profile-loader";
 import { DEFAULT_AI_TOOLS } from "./default-catalog";
 import { addDaysUtc, buildHeatmapGrid, calculateActivityScore, computeStreakAnd30d } from "./activity";
@@ -26,13 +27,14 @@ export function createDemoProfile(): PublicProfile {
     topics: ["ai", "agents"], isAiRelated: true, isMcpServer: r.name.startsWith("mcp"),
     matchedAiSignals: ["示例分类"], matchedMcpSignals: ["示例分类"] }));
   return {
+    creationEvidence: {} as import("./creation-evidence").CreationEvidenceMap,
     user: { id: "public-demo", username: "alexchen", displayName: "Alex Chen · 示例人物", avatarUrl: "/demo-avatar.svg", role: "USER", createdAt: timestamp },
     visibility: {
       id: "demo-visibility", userId: "public-demo", updatedAt: new Date(timestamp), fieldOverrides: null,
       showToolsWall: true, showSelfReportedTools: true, showGithub: true, showHuggingFace: true,
       showMcpServices: true, showHeatmap: true, showActivityScore: true, showBio: true,
       showCity: true, showSpecialties: true, showProducts: true, showCreations: true, showAwards: true,
-      showSocials: true, showCurrentStatus: true, allowAgentRead: true, showOnLeaderboard: false,
+      showSocials: true, showCurrentStatus: true, allowAgentRead: true, showOnLeaderboard: false, discoverable: true, discoverableSince: new Date(timestamp), showServices: true, showUsageStats: true, showDiscoverScore: true,
     },
     selfReported: {
       creations: [
@@ -75,17 +77,21 @@ export function createDemoProfile(): PublicProfile {
       })),
     },
     github: {
-      githubUsername: "demo-builder", profileUrl: "https://github.com/topics/artificial-intelligence", isOAuthVerified: false,
+      githubUsername: "demo-builder", profileUrl: "https://github.com/topics/artificial-intelligence", isOAuthVerified: false, verification: emptyAccountEvidence(),
       totalPublicRepos: 18, totalStars: 1642, topRepos: repositories, contributedReposCount: 9,
       contributedReposMethod: "合成示例数据，仅用于展示界面。", mergedExternalPrCount: 14,
       representativePrRepos: [], aiReposCount: 3, aiReposStars: 1642, aiRepos: repositories,
       publishedMcpCount: 1, publishedMcp: repositories.slice(0, 1), syncedAt: timestamp, syncStatus: "SUCCESS", syncError: null,
     },
     huggingFace: {
-      hfUsername: "demo-builder", profileUrl: "https://huggingface.co/models", isOAuthVerified: false,
+      hfUsername: "demo-builder", profileUrl: "https://huggingface.co/models", isOAuthVerified: false, verification: emptyAccountEvidence(),
       modelsCount: 2, datasetsCount: 1, spacesCount: 1, totalModelLikes: 180, totalModelDownloads: 12000,
       totalDatasetLikes: 24, totalDatasetDownloads: 800, totalSpaceLikes: 30, topItems: [], syncedAt: timestamp, syncStatus: "SUCCESS",
     },
+    services: [
+      { id: "demo-service-mcp", title: "MCP 接入评估（合成示例）", description: "梳理只读工具接口、参数与测试路径。仅用于展示，不接受真实委托。", tags: ["mcp", "agent"], priceMinMinor: 200000, priceMaxMinor: 500000, currency: "CNY", pricingUnit: "PER_PROJECT", deliveryDaysMin: 3, deliveryDaysMax: 7, availability: "UNAVAILABLE", availableFrom: null, contactMethod: "URL", contactUrl: "https://github.com/topics/model-context-protocol", isPublic: true, provenance: "SELF_REPORTED" },
+      { id: "demo-service-review", title: "Skill 结构评审（合成示例）", description: "评审用途、输入输出和依赖声明。非运行测试，不接受真实委托。", tags: ["skills"], priceMinMinor: null, priceMaxMinor: null, currency: "USD", pricingUnit: "PER_TASK", deliveryDaysMin: 1, deliveryDaysMax: 2, availability: "UNAVAILABLE", availableFrom: null, contactMethod: "URL", contactUrl: "https://github.com/topics/agent-skills", isPublic: true, provenance: "SELF_REPORTED" },
+    ],
     socials: [],
   };
 }

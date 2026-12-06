@@ -75,8 +75,7 @@ export const prismaVerificationStore: VerificationStore = {
       create: { key: `${key}:${window}`, count: 1, expiresAt: new Date(resetAtMs) },
       update: { count: { increment: 1 } },
     });
-    // Bound storage, including on low-traffic deployments.
-    await prisma.verificationRateBucket.deleteMany({ where: { expiresAt: { lt: new Date(nowMs - 60_000) } } });
+    // Expired buckets are removed by the authenticated daily maintenance job.
     return { allowed: row.count <= limit, remaining: Math.max(0, limit - row.count), retryAfterSec: row.count > limit ? Math.max(1, Math.ceil((resetAtMs - nowMs) / 1000)) : 0, resetAtMs };
   },
   async recordRejectedClient(codeId, clientName, clientVersion) {
@@ -241,6 +240,7 @@ export const prismaVerificationStore: VerificationStore = {
     });
 
 
+    if (txResult.consumed) { const { refreshSearchIndex } = await import("./search-index"); await refreshSearchIndex(userId); }
     return txResult;
   },
 };

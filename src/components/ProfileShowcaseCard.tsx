@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { ProvenanceBadge, DemoProvenanceContext } from "./ProvenanceBadge";
 import { ToolIcon } from "./ToolIcon";
 import { ActivityHeatmapSection } from "./ActivityHeatmap";
+import { ServicesSection } from "./ServicesSection";
+import { summarizeVerification } from "@/lib/verification-summary";
 import { AiCreationsSection } from "./AiCreationsSection";
 import type { loadPublicProfileByUsername } from "@/lib/profile-loader";
 import {
@@ -60,6 +62,8 @@ export function ProfileShowcaseCard({
   const Heading = headingLevel === 1 ? "h1" : "h2";
   const [copied, setCopied] = useState(false);
   const [showMethodNote, setShowMethodNote] = useState(false);
+  const evidence = summarizeVerification(data);
+  const readerDays30d = Object.values(data.creationEvidence).reduce((n,e)=>n+(e.usage?.readerDays30d||0),0);
   const isDemo = data.user.id === "public-demo";
 
   const profileUrl = `${appBaseUrl.replace(/\/$/, "")}/u/${data.user.username}`;
@@ -108,6 +112,7 @@ export function ProfileShowcaseCard({
                 <Heading className="text-2xl font-bold tracking-tight text-white">
                   {data.user.displayName}
                 </Heading>
+                <p className="mt-2 text-xs text-slate-400">{isDemo ? "合成数据 · " : ""}已验证 {evidence.verifiedCount} 项 · MCP 连接 {evidence.mcpConnections} 项{data.visibility.showUsageStats && !isDemo ? ` · 作品近 30 天匿名读取 ${readerDays30d} 次（按天去重）` : ""}</p>
                 <span className="font-mono text-sm text-slate-400">
                   @{data.user.username}
                 </span>
@@ -354,7 +359,7 @@ export function ProfileShowcaseCard({
         </section>
       )}
 
-      <AiCreationsSection items={data.selfReported.creations} isDemo={isDemo} manifestUrl={data.visibility.allowAgentRead ? `/api/v1/u/${encodeURIComponent(data.user.username)}/agent.json` : undefined} />
+      <AiCreationsSection evidence={data.creationEvidence} items={data.selfReported.creations} isDemo={isDemo} manifestUrl={data.visibility.allowAgentRead ? `/api/v1/u/${encodeURIComponent(data.user.username)}/agent.json` : undefined} />
 
       {/* 4A. Highlighted Published MCP Services */}
       {data.github && data.github.publishedMcp.length > 0 && (
@@ -785,11 +790,13 @@ export function ProfileShowcaseCard({
         </section>
       )}
 
+      <ServicesSection items={data.services} isDemo={isDemo} />
+
       {/* 5. Verified Social Accounts */}
       {data.socials.length > 0 && (
         <section className="rounded-2xl border border-slate-800/90 bg-slate-900/60 p-5 sm:p-6">
           <h2 className="mb-3.5 text-base font-semibold text-white">
-            已验证社交账号
+            社交账号与核验状态
           </h2>
           <div className="grid gap-3 sm:grid-cols-3">
             {data.socials.map((soc) => {
@@ -826,7 +833,7 @@ export function ProfileShowcaseCard({
                       </a>
 
                       <ProvenanceBadge
-                        tier="VERIFIED"
+                        tier={soc.verification.status === "VERIFIED" || soc.verification.status === "OWNERSHIP_VERIFIED" ? "VERIFIED" : "SELF_REPORTED"}
                         source={
                           soc.provider === "X"
                             ? "X OAuth 2.0 官方接口"
@@ -837,32 +844,33 @@ export function ProfileShowcaseCard({
                         method={
                           soc.provider === "LINKEDIN"
                             ? "仅用官方 OpenID Connect 证明账号归属，严格遵守协议不抓取页面"
-                            : "官方 OAuth 授权每日自动刷新"
+                            : "官方 OAuth 账号绑定 · 指标按最近核验时间展示"
                         }
-                        updatedAt={soc.lastSyncedAt}
+                        updatedAt={soc.verification.metricsVerifiedAt || soc.verification.verifiedAt}
                         compact
                       />
                     </div>
 
+                    <p className="mt-2 text-xs text-amber-200">{soc.verification.status === "REAUTH_REQUIRED" ? "已绑定，需重新授权" : soc.verification.status === "STALE" ? "数据可能过期" : soc.verification.status === "OWNERSHIP_VERIFIED" ? "仅核验账号归属" : soc.verification.status === "VERIFIED" ? "OAuth 与 API 核验" : "已绑定，未核验"}</p>
                     <div className="mt-3 text-xs text-slate-300">
                       {soc.provider === "X" && (
                         <div className="flex flex-wrap gap-3">
                           <span>
                             粉丝{" "}
                             <strong className="text-white">
-                              {Number(m.followersCount ?? 0).toLocaleString()}
+                              {typeof m.followersCount === "number" ? m.followersCount.toLocaleString() : "—"}
                             </strong>
                           </span>
                           <span>
                             关注{" "}
                             <strong className="text-white">
-                              {Number(m.followingCount ?? 0).toLocaleString()}
+                              {typeof m.followingCount === "number" ? m.followingCount.toLocaleString() : "—"}
                             </strong>
                           </span>
                           <span>
                             发帖{" "}
                             <strong className="text-white">
-                              {Number(m.postsCount ?? 0).toLocaleString()}
+                              {typeof m.postsCount === "number" ? m.postsCount.toLocaleString() : "—"}
                             </strong>
                           </span>
                         </div>
@@ -873,19 +881,19 @@ export function ProfileShowcaseCard({
                           <span>
                             订阅{" "}
                             <strong className="text-white">
-                              {Number(m.subscriberCount ?? 0).toLocaleString()}
+                              {typeof m.subscriberCount === "number" ? m.subscriberCount.toLocaleString() : "—"}
                             </strong>
                           </span>
                           <span>
                             视频{" "}
                             <strong className="text-white">
-                              {Number(m.videoCount ?? 0).toLocaleString()}
+                              {typeof m.videoCount === "number" ? m.videoCount.toLocaleString() : "—"}
                             </strong>
                           </span>
                           <span>
                             播放{" "}
                             <strong className="text-white">
-                              {Number(m.viewCount ?? 0).toLocaleString()}
+                              {typeof m.viewCount === "number" ? m.viewCount.toLocaleString() : "—"}
                             </strong>
                           </span>
                         </div>
@@ -893,7 +901,7 @@ export function ProfileShowcaseCard({
 
                       {soc.provider === "LINKEDIN" && (
                         <div className="flex items-center justify-between text-slate-400">
-                          <span>账号归属已核验（{soc.displayName}）</span>
+                          <span>{soc.verification.status === "OWNERSHIP_VERIFIED" ? "账号归属已核验" : "已绑定账号"}（{soc.displayName}）</span>
                           {soc.profileUrl && (
                             <a
                               href={soc.profileUrl}

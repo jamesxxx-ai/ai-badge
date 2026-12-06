@@ -1,9 +1,10 @@
+import type { CreationEvidenceMap } from "./creation-evidence";
 import { createHash } from "node:crypto";
 import { creationExport, type AiCreation } from "./ai-creations";
 
 export const agentReadHeaders = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", "Access-Control-Allow-Origin": "*" };
 
-export function buildAgentManifest(username: string, items: AiCreation[], baseUrl: string, demo = false) {
+export function buildAgentManifest(username: string, items: AiCreation[], baseUrl: string, demo = false, evidence: CreationEvidenceMap = {}) {
   return {
     schemaVersion: "1.0", resourceType: "agent-tool-collection", author: username,
     profileUrl: `${baseUrl}/u/${encodeURIComponent(username)}`, isDemo: demo,
@@ -13,6 +14,7 @@ export function buildAgentManifest(username: string, items: AiCreation[], baseUr
       useWhen: item.trigger, compatibleAgents: item.agents, runtime: item.runtime,
       inputs: item.inputs, expectedOutputs: item.outputs, dependencies: item.dependencies,
       loadOrInvoke: item.instructions,
+      ...evidence[item.id],
       verification: { status: "AUTHOR_DECLARED", runtimeTested: false },
       entry: item.delivery === "INLINE" ? {
         type: item.delivery, url: `${baseUrl}/api/v1/u/${encodeURIComponent(username)}/creations/${item.id}/content`,

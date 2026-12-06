@@ -4,9 +4,11 @@ import { useState } from "react";
 import { Bot, Boxes, Check, Copy, Download, ExternalLink, FileText, Sparkles, Terminal, Workflow } from "lucide-react";
 import { CREATION_KINDS, creationExport, type AiCreation } from "@/lib/ai-creations";
 
+import type { CreationEvidence, CreationEvidenceMap } from "@/lib/creation-evidence";
+
 const icons = { SKILL: Sparkles, PROMPT: FileText, AGENT: Bot, WORKFLOW: Workflow, MCP: Terminal };
 
-function CreationCard({ item, manifestUrl }: { item: AiCreation; manifestUrl?: string }) {
+function CreationCard({ item, manifestUrl, evidence }: { item: AiCreation; manifestUrl?: string; evidence?: CreationEvidence }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   const Icon = icons[item.kind];
@@ -38,6 +40,8 @@ function CreationCard({ item, manifestUrl }: { item: AiCreation; manifestUrl?: s
           <h3 className="mt-1 break-words text-sm font-semibold text-white">{item.title}</h3>
         </div>
       </div>
+      {evidence?.staticCheck && <p className="mt-3 text-xs text-cyan-300">{evidence.staticCheck.status === "STATIC_CHECKED" ? "已静态检查 · 运行未实测" : evidence.staticCheck.status === "FAILED" ? "静态检查未通过" : evidence.staticCheck.status === "EXPIRED" ? "静态检查已过期" : "静态检查待执行"} · {evidence.staticCheck.checkedAt.slice(0,10)}</p>}
+      {evidence?.usage && <p className="mt-2 text-xs text-slate-400">近 30 天匿名读取 {evidence.usage.readerDays30d} 次（按读者与日期去重，非认证 Agent）</p>}
       <p className="mt-3 whitespace-pre-wrap break-words text-xs leading-6 text-slate-300">{item.description}</p>
       {item.agents.length > 0 && <div className="mt-3 flex flex-wrap items-center gap-1.5" aria-label="作者填写的适用 Agent">
         {item.agents.map(agent => <span key={agent} className="max-w-full break-words rounded-md border border-slate-700 bg-slate-800/60 px-2 py-1 text-[10px] text-slate-300">{agent}</span>)}
@@ -69,7 +73,7 @@ function CreationCard({ item, manifestUrl }: { item: AiCreation; manifestUrl?: s
   );
 }
 
-export function AiCreationsSection({ items, isDemo = false, manifestUrl }: { items: AiCreation[]; isDemo?: boolean; manifestUrl?: string }) {
+export function AiCreationsSection({ items, isDemo = false, manifestUrl, evidence = {} }: { items: AiCreation[]; isDemo?: boolean; manifestUrl?: string; evidence?: CreationEvidenceMap }) {
   if (!items.length) return null;
   return (
     <section id="creations" className="rounded-2xl border border-violet-400/25 bg-gradient-to-br from-violet-950/25 via-slate-900/70 to-slate-900/70 p-5 sm:p-6">
@@ -81,7 +85,7 @@ export function AiCreationsSection({ items, isDemo = false, manifestUrl }: { ite
         </div>
         <span className="rounded-full border border-slate-700 bg-slate-800/60 px-2.5 py-1 text-[11px] text-slate-400">{isDemo ? "合成示例" : "作者提供 · 运行未实测"}</span>
       </div>
-      <div className="grid items-start gap-3 sm:grid-cols-2">{items.map(item => <CreationCard key={item.id} item={item} manifestUrl={manifestUrl} />)}</div>
+      <div className="grid items-start gap-3 sm:grid-cols-2">{items.map(item => <CreationCard key={item.id} item={item} manifestUrl={manifestUrl} evidence={evidence[item.id]} />)}</div>
     </section>
   );
 }

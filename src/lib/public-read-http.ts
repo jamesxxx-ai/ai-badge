@@ -9,11 +9,11 @@ export const publicApiHeaders = {
   "Access-Control-Expose-Headers": "AI-Badge-API-Version, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, RateLimit-Policy, Retry-After, Content-Disposition, Link",
   Link: '</openapi.json>; rel="service-desc", </docs.md>; rel="service-doc"',
 };
-export async function publicRead(req: Request, run: () => Promise<Response>) {
+export async function publicRead(req: Request, run: () => Promise<Response>, consume = consumePublicRead) {
   let quotaHeaders: Record<string, string> = {};
   let response: Response;
   try {
-    const quota = await consumePublicRead(req);
+    const quota = await consume(req);
     quotaHeaders = quota.headers;
     if (!quota.allowed) throw new AgentReadError(429, "RATE_LIMITED", "Read quota exhausted. Wait for Retry-After before retrying.");
     const version = req.headers.get("ai-badge-api-version");

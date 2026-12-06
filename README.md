@@ -277,3 +277,14 @@ AI Badge profiles share AI tool connections and reusable Agent Skills. Public re
 - [MCP Server documentation](https://ai-badge.vercel.app/docs/mcp): configuration, handshake, read-tool input/output schemas and actual results.
 - [First call](https://ai-badge.vercel.app/docs/first-call): retrieve a synthetic Skill and check its SHA-256 using curl or Node.js, without an SDK.
 - [Machine-readable documentation index](https://ai-badge.vercel.app/llms.txt) and [OpenAPI](https://ai-badge.vercel.app/openapi.json).
+
+## 0.6.0 开发分支：按需求发现、服务和证据
+
+- `GET /api/v1/people?skill=mcp&limit=5` / MCP `find_people` 只返回同时开启发现与 Agent 读取的人。默认关闭，不提供空查询名录；结果重新读取当前可见字段，避免旧索引泄露。搜索配额 30/min + 500/day。
+- 编辑台可保存最多 10 项服务，按最小货币单位存储。价格和档期均为自述，不提供站内询价/付款。JPY 不除以 100。
+- X/YouTube 刷新令牌使用租约和 CAS；保留未轮换的 refresh token，invalid_grant 要求重新授权。核验区分 OAuth 归属、近期指标、过期和重新授权。应用配置/审核及真实账号刷新验收仍待完成。
+- 可复用作品支持匿名读取统计和 L1 静态检查，绝不将静态检查称为运行验证。分数页 `/u/{username}/score` 衡量公开资料完整度，与活跃度/Ora 分数不同。
+- 新迁移 `20261207010000_people_services_trust` 仅改新默认值，不把存量用户自动加入搜索。上线前备份与审阅迁移；本地集成环境已验证 GIN 和约束。
+- Vercel Preview 默认强制合成模式，**不迁移生产数据库**。只有单独提供隔离测试库并设置 `PREVIEW_DATABASE_ISOLATED=true` 才开启数据库预览。
+- 文档：`/docs/people` / `/docs/people.md`；源码公式在 `src/lib/discoverability.ts`，排序在 `src/lib/search-index.ts`。
+- 品牌与域名等待用户提供；继续使用 AI Badge。SDK、询价成交、L2 沙箱与 L3 第三方证明不在本轮。

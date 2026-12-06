@@ -33,7 +33,7 @@ export default async function PrivacyPage() {
 
           <p className="text-sm leading-relaxed text-slate-300">
             {isPublicPreview() && <strong className="mb-4 block rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-amber-200">当前为公开体验版：示例为合成数据，试填内容只在当前页面内存中展示，刷新后重置，不提交到服务器。未开放登录、账号绑定、MCP 验证或个人资料存储。托管平台可能保留常规访问日志。以下为完整功能模式的数据说明。</strong>}
-            AI Badge 的核心设计原则是<strong>最小权限采集、零对话隐私侵入、全链路可撤销</strong>。以下完整列出本系统收集的每一项数据及其用途：
+            AI Badge 的核心设计原则是<strong>最小权限采集、零对话隐私侵入、可撤销后续公开访问</strong>。以下完整列出本系统收集的每一项数据及其用途：
           </p>
 
           <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
@@ -50,8 +50,11 @@ export default async function PrivacyPage() {
                 <strong>AI 工具点亮验证（MCP）：</strong>验证码的 SHA-256 摘要（不保存原码）、使用时间、MCP 握手 <code>clientInfo</code>（客户端名称与版本号）、客户端协议版本、User-Agent 及用于防暴力刷接口的单向哈希 IP（<code>SHA-256</code>，不存明文 IP）。
               </li>
               <li>
-                <strong>公开读取限流：</strong>按请求来源 IP 生成带服务端密钥的 HMAC 摘要，保存短期请求计数，不保存明文 IP。REST 与 MCP 共用每分钟额度；过期计数在后续请求时清理。浏览器 Agent 只读请求不携带账号 Cookie。
+                <strong>公开读取限流：</strong>按请求来源 IP 生成带服务端密钥的 HMAC 摘要，保存短期请求计数，不保存明文 IP。REST 与 MCP 共用每分钟额度；过期计数由定时维护任务清理。浏览器 Agent 只读请求不携带账号 Cookie。
               </li>
+              <li><strong>按需求发现：</strong>默认关闭，只在本人同时开启发现和 Agent 读取后建立公开搜索索引。搜索词用于匹配，不交给模型执行、不作为个人履历保存。公开条目可能被他人保存；关闭开关能阻止后续本站读取，无法撤回外部副本。noindex 不是访问控制。</li>
+              <li><strong>服务与作品：</strong>保存作者填写的服务、报价、交付周期、档期、公开 HTTPS 联系链接与可复用作品。不开通站内询价或付款。作品静态检查只访问其公网 HTTPS 地址并读取有限内容或 MCP 工具列表，不执行作者代码。</li>
+              <li><strong>匿名读取统计：</strong>成功获取本站作品正文时，以每日日期、来源 IP 与 User-Agent 生成 HMAC，按作品与日期去重，REST/MCP 共用计数。不保存原始 IP；日明细保留 90 天，累计次数单独保存。统计不是认证 Agent 数量。作者可隐藏统计；删除作品会清除对应统计。托管平台可能另有常规访问日志。</li>
               <li>
                 <strong>X（主账号 OAuth 2.0）：</strong>公开用户名、昵称、头像 URL，以及公开粉丝数、关注数、发帖数（权限范围：<code>tweet.read users.read offline.access</code>）。
               </li>

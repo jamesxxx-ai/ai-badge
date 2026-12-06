@@ -17,6 +17,7 @@ export async function GET() {
         "npm_and_pypi_packages",
         "orcid_publications",
         "leaderboard_and_tool_directory",
+        "service_inquiries",
       ],
     },
     { status: 501 }
