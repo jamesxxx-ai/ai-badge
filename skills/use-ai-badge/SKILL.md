@@ -17,6 +17,157 @@ description: Read an AI Badge profile, select a reusable Agent tool, and retriev
 
 Start with [the complete first-call walkthrough](https://ai-badge.vercel.app/docs/first-call.md): exact required parameters, full response bodies, error examples and a runnable read-only MCP client. GET-only Agents can read [the complete MCP input/output schemas](https://ai-badge.vercel.app/docs/mcp-tools.json) and [full synthetic response examples](https://ai-badge.vercel.app/docs/examples.json) without initializing a session. These definitions are generated from the same source as the live tools/list.
 
+## MCP first-call wire format and complete result
+
+These concrete examples are included here for Agents that only read this overview. The payload is generated from the same synthetic fixture as the live API. Public reads require no code or login. Do not call verify to read a Skill.
+
+POST to https://ai-badge.vercel.app/api/mcp with Content-Type: application/json and Accept: application/json, text/event-stream. First initialize (without an old session header):
+
+~~~json
+{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "method": "initialize",
+  "params": {
+    "protocolVersion": "2025-11-25",
+    "capabilities": {},
+    "clientInfo": {
+      "name": "ai-badge-first-read",
+      "version": "1.0"
+    }
+  }
+}
+~~~
+
+Keep the response Mcp-Session-Id header and result.protocolVersion as MCP-Protocol-Version for later requests. Send this notification (HTTP 202, empty body):
+
+~~~json
+{
+  "jsonrpc": "2.0",
+  "method": "notifications/initialized",
+  "params": {}
+}
+~~~
+
+Discover current tools and schemas:
+
+~~~json
+{
+  "jsonrpc": "2.0",
+  "id": 2,
+  "method": "tools/list",
+  "params": {}
+}
+~~~
+
+Read the public tool collection:
+
+~~~json
+{
+  "jsonrpc": "2.0",
+  "id": 3,
+  "method": "tools/call",
+  "params": {
+    "name": "list_profile_tools",
+    "arguments": {
+      "username": "alexchen"
+    }
+  }
+}
+~~~
+
+Choose a tools[].id from result.structuredContent (the same payload is also JSON text in result.content[0].text). For this synthetic example, the first Skill has the following exact request and complete response:
+
+~~~json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "method": "tools/call",
+  "params": {
+    "name": "get_tool_content",
+    "arguments": {
+      "username": "alexchen",
+      "toolId": "b4c09561-a722-423f-9469-113f454ccfd1"
+    }
+  }
+}
+~~~
+
+~~~json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"tool\":{\"id\":\"b4c09561-a722-423f-9469-113f454ccfd1\",\"name\":\"Research Brief · 研究简报（示例）\",\"kind\":\"SKILL\",\"description\":\"把一个研究问题拆成可核查的来源、核心发现与待确认事项，整理成简报。\",\"useWhen\":\"需要核查并整理研究材料时\",\"compatibleAgents\":[\"支持 Agent Skills 的 Agent\"],\"runtime\":\"具备文本读取能力的 Agent\",\"inputs\":\"主题、时间范围和来源材料\",\"expectedOutputs\":\"带来源的研究简报\",\"dependencies\":\"需要外部资料时，由 Agent 自身提供检索能力\",\"loadOrInvoke\":\"下载 SKILL.md，按目标 Agent 的技能导入方式放入对应目录。此示例仅包含文字步骤，不含脚本或附件。\",\"verification\":{\"status\":\"AUTHOR_DECLARED\",\"runtimeTested\":false},\"entry\":{\"type\":\"INLINE\",\"url\":\"https://ai-badge.vercel.app/api/v1/u/alexchen/creations/b4c09561-a722-423f-9469-113f454ccfd1/content\",\"format\":\"MARKDOWN\",\"filename\":\"SKILL.md\",\"sha256\":\"862f87b672deefd935663b29bb29c18b1a57d2d11666fbe1da8e8bf30311aeab\"}},\"content\":\"---\\nname: research-brief\\ndescription: \\\"把一个研究问题拆成可核查的来源、核心发现与待确认事项，整理成简报。\\\"\\n---\\n\\n# 研究简报\\n\\n1. 确认研究主题、时间范围和目标读者。\\n2. 查阅一手来源，记录链接与发布日期。\\n3. 区分事实、推断和未知，不编造引用。\\n4. 输出核心结论、证据表、分歧与下一步。\\n\\n这是用于界面展示的示例 Skill。\"}"
+      }
+    ],
+    "structuredContent": {
+      "tool": {
+        "id": "b4c09561-a722-423f-9469-113f454ccfd1",
+        "name": "Research Brief · 研究简报（示例）",
+        "kind": "SKILL",
+        "description": "把一个研究问题拆成可核查的来源、核心发现与待确认事项，整理成简报。",
+        "useWhen": "需要核查并整理研究材料时",
+        "compatibleAgents": [
+          "支持 Agent Skills 的 Agent"
+        ],
+        "runtime": "具备文本读取能力的 Agent",
+        "inputs": "主题、时间范围和来源材料",
+        "expectedOutputs": "带来源的研究简报",
+        "dependencies": "需要外部资料时，由 Agent 自身提供检索能力",
+        "loadOrInvoke": "下载 SKILL.md，按目标 Agent 的技能导入方式放入对应目录。此示例仅包含文字步骤，不含脚本或附件。",
+        "verification": {
+          "status": "AUTHOR_DECLARED",
+          "runtimeTested": false
+        },
+        "entry": {
+          "type": "INLINE",
+          "url": "https://ai-badge.vercel.app/api/v1/u/alexchen/creations/b4c09561-a722-423f-9469-113f454ccfd1/content",
+          "format": "MARKDOWN",
+          "filename": "SKILL.md",
+          "sha256": "862f87b672deefd935663b29bb29c18b1a57d2d11666fbe1da8e8bf30311aeab"
+        }
+      },
+      "content": "---\nname: research-brief\ndescription: \"把一个研究问题拆成可核查的来源、核心发现与待确认事项，整理成简报。\"\n---\n\n# 研究简报\n\n1. 确认研究主题、时间范围和目标读者。\n2. 查阅一手来源，记录链接与发布日期。\n3. 区分事实、推断和未知，不编造引用。\n4. 输出核心结论、证据表、分歧与下一步。\n\n这是用于界面展示的示例 Skill。"
+    },
+    "isError": false
+  }
+}
+~~~
+
+Always check result.isError first. A missing or hidden resource produces a tool error over HTTP 200 with no success structuredContent:
+
+~~~json
+{
+  "jsonrpc": "2.0",
+  "id": 4,
+  "result": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\"code\":\"NOT_FOUND\",\"message\":\"Profile unavailable or Agent reading disabled.\"}"
+      }
+    ],
+    "isError": true
+  }
+}
+~~~
+
+REST missing-profile errors use HTTP 404 with this body:
+
+~~~json
+{
+  "error": "Profile unavailable or Agent reading disabled.",
+  "code": "NOT_FOUND",
+  "docs": "/docs"
+}
+~~~
+
+Other MCP transport errors use the top-level JSON-RPC error object, not result. A quota failure is HTTP 429 with Retry-After; honor that header. If the response Content-Type is text/event-stream, parse the JSON in the SSE data field. [Run the complete Node.js client](https://ai-badge.vercel.app/docs/first-call.md) to handle both formats and verify the content hash. [Read full tool output schemas](https://ai-badge.vercel.app/docs/mcp-tools.json).
+
 ## When to use
 Use AI Badge when a user supplies an AI Badge profile link and asks you to inspect the author's tools, choose a suitable Skill or task template, or retrieve its actual content.
 

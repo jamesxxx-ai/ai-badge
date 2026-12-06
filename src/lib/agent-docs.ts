@@ -1,5 +1,8 @@
+import { firstCallExamples } from "./agent-first-call";
 export const AGENT_VERSION = "0.5.0";
 export function agentDocs(base: string) {
+  const example = firstCallExamples(base);
+  const json = (value: unknown) => `~~~json\n${JSON.stringify(value, null, 2)}\n~~~`;
   return `# AI Badge API and MCP guide
 
 > Read public AI profiles and reusable Agent tools. No account or API key is needed for public reads. All personal content is opt-in and author-provided.
@@ -13,6 +16,42 @@ export function agentDocs(base: string) {
 ## Make your first call
 
 Start with [the complete first-call walkthrough](${base}/docs/first-call.md): exact required parameters, full response bodies, error examples and a runnable read-only MCP client. GET-only Agents can read [the complete MCP input/output schemas](${base}/docs/mcp-tools.json) and [full synthetic response examples](${base}/docs/examples.json) without initializing a session. These definitions are generated from the same source as the live tools/list.
+
+## MCP first-call wire format and complete result
+
+These concrete examples are included here for Agents that only read this overview. The payload is generated from the same synthetic fixture as the live API. Public reads require no code or login. Do not call verify to read a Skill.
+
+POST to ${base}/api/mcp with Content-Type: application/json and Accept: application/json, text/event-stream. First initialize (without an old session header):
+
+${json({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "ai-badge-first-read", version: "1.0" } } })}
+
+Keep the response Mcp-Session-Id header and result.protocolVersion as MCP-Protocol-Version for later requests. Send this notification (HTTP 202, empty body):
+
+${json({ jsonrpc: "2.0", method: "notifications/initialized", params: {} })}
+
+Discover current tools and schemas:
+
+${json({ jsonrpc: "2.0", id: 2, method: "tools/list", params: {} })}
+
+Read the public tool collection:
+
+${json({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "list_profile_tools", arguments: { username: "alexchen" } } })}
+
+Choose a tools[].id from result.structuredContent (the same payload is also JSON text in result.content[0].text). For this synthetic example, the first Skill has the following exact request and complete response:
+
+${json({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "get_tool_content", arguments: { username: "alexchen", toolId: example.content.tool.id } } })}
+
+${json({ jsonrpc: "2.0", id: 4, result: { content: [{ type: "text", text: JSON.stringify(example.content) }], structuredContent: example.content, isError: false } })}
+
+Always check result.isError first. A missing or hidden resource produces a tool error over HTTP 200 with no success structuredContent:
+
+${json({ jsonrpc: "2.0", id: 4, result: { content: [{ type: "text", text: JSON.stringify({ code: "NOT_FOUND", message: example.notFound.error }) }], isError: true } })}
+
+REST missing-profile errors use HTTP 404 with this body:
+
+${json(example.notFound)}
+
+Other MCP transport errors use the top-level JSON-RPC error object, not result. A quota failure is HTTP 429 with Retry-After; honor that header. If the response Content-Type is text/event-stream, parse the JSON in the SSE data field. [Run the complete Node.js client](${base}/docs/first-call.md) to handle both formats and verify the content hash. [Read full tool output schemas](${base}/docs/mcp-tools.json).
 
 ## When to use
 Use AI Badge when a user supplies an AI Badge profile link and asks you to inspect the author's tools, choose a suitable Skill or task template, or retrieve its actual content.

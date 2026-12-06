@@ -16,9 +16,22 @@ const get = async path => {
 const guide = await (await get("/docs/first-call.md")).text();
 const examples = await (await get("/docs/examples.json")).json();
 const staticTools = await (await get("/docs/mcp-tools.json")).json();
+const overview = await (await get("/docs.md")).text();
+const overviewBlocks = [...overview.matchAll(/~~~json\n([\s\S]*?)\n~~~/g)].map(m => JSON.parse(m[1]));
 const jsonBlocks = [...guide.matchAll(/~~~json\n([\s\S]*?)\n~~~/g)].map(m => JSON.parse(m[1]));
 const client = new Client({ name: "ai-badge-first-call-check", version: "1.0" });
 const checks = [];
+assert.deepEqual(overviewBlocks.find(b => b.result?.structuredContent)?.result, {
+  content: [{ type: "text", text: JSON.stringify(examples.content) }],
+  structuredContent: examples.content, isError: false,
+});
+assert.deepEqual(overviewBlocks.find(b => b.method === "tools/call" && b.params.name === "get_tool_content")?.params.arguments,
+  { username: "alexchen", toolId: examples.content.tool.id });
+assert.ok(overviewBlocks.some(b => b.method === "initialize" && b.params.clientInfo && b.params.protocolVersion));
+assert.ok(overviewBlocks.some(b => b.method === "notifications/initialized" && !Object.hasOwn(b, "id")));
+assert.deepEqual(overviewBlocks.find(b => b.result?.isError === true)?.result,
+  jsonBlocks.find(b => b.result?.isError === true)?.result);
+checks.push("Overview contains exact initialization, read arguments, complete result envelope and error example");
 for (const [alias, mime] of [["/first-call.md", "text/markdown"], ["/mcp-tools.json", "application/json"], ["/examples.json", "application/json"]]) {
   const [short, canonical] = await Promise.all([
     fetch(base + alias, { redirect: "manual", signal: AbortSignal.timeout(30000) }),
