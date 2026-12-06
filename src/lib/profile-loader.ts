@@ -83,7 +83,7 @@ async function loadDatabaseProfile(
     showAwards: true,
     showSocials: true,
     showCurrentStatus: true,
-    allowAgentRead: true,
+    allowAgentRead: false,
     showOnLeaderboard: true,
   };
 

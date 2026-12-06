@@ -155,7 +155,7 @@ export async function PATCH(req: NextRequest) {
 
         await tx.visibilitySetting.upsert({
           where: { userId: user.id },
-          create: { userId: user.id, ...cleanVis },
+          create: { userId: user.id, allowAgentRead: false, showOnLeaderboard: false, ...cleanVis },
           update: cleanVis,
         });
       }

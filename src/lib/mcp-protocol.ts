@@ -84,6 +84,22 @@ export const MCP_VERIFY_TOOL_DEFINITION = {
   description:
     "使用一次性验证码点亮你在 AI Badge 个人主页上的 AI 工具徽章。只提交验证码；服务端记录握手名称、版本和验证时间。客户端名称由客户端自行上报，不能证明官方身份、付费订阅或使用时长。",
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  outputSchema: {
+    type: "object",
+    properties: {
+      success: { type: "boolean" }, username: { type: "string" }, displayName: { type: "string" },
+      toolSlug: { type: "string" }, toolName: { type: "string" }, tier: { const: "SEMI_VERIFIED" },
+      verifiedAt: { type: "string", format: "date-time" },
+      clientInfo: { type: "object", properties: { name: { type: "string" }, version: { type: "string" } }, required: ["name", "version"] },
+      matchedExpectedClient: { type: "boolean" }, needsReview: { type: "boolean" },
+      evidence: { const: "MCP_CLIENT_REPORTED" }, message: { type: "string" }, errorCode: { type: "string" },
+    },
+    required: ["success"],
+    anyOf: [
+      { properties: { success: { const: true } }, required: ["username", "displayName", "toolSlug", "toolName", "tier", "verifiedAt", "clientInfo", "matchedExpectedClient", "needsReview", "evidence", "message"] },
+      { properties: { success: { const: false } }, required: ["errorCode"] },
+    ],
+  },
   inputSchema: {
     type: "object",
     properties: {
@@ -282,7 +298,7 @@ export async function handleMcpJsonRpcMessage(
             content: [
               {
                 type: "text",
-                text: result.message,
+                text: JSON.stringify(result),
               },
             ],
             structuredContent: result,

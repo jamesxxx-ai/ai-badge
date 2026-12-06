@@ -5,7 +5,7 @@ import { creationExport } from "./ai-creations";
 
 export const usernameSchema = z.string().min(1).max(80).regex(/^[a-zA-Z0-9_-]+$/);
 export class AgentReadError extends Error {
-  constructor(public status: 400 | 404 | 503, public code: string, message: string) { super(message); }
+  constructor(public status: 400 | 404 | 429 | 503, public code: string, message: string) { super(message); }
 }
 export async function agentProfile(username: string) {
   if (!usernameSchema.safeParse(username).success) throw new AgentReadError(400, "INVALID_ARGUMENT", "Use the username from the public profile URL.");
@@ -15,12 +15,14 @@ export async function agentProfile(username: string) {
   return profile;
 }
 export async function readAgentCollection(username: string, base: string, toolId?: string) {
+  if (toolId && !z.uuid().safeParse(toolId).success) throw new AgentReadError(400, "INVALID_ARGUMENT", "Tool ID must be a UUID from the collection.");
   const profile = await agentProfile(username);
   const items = toolId ? profile.selfReported.creations.filter(item => item.id === toolId) : profile.selfReported.creations;
   if (toolId && !items.length) throw new AgentReadError(404, "NOT_FOUND", "Tool unavailable.");
   return buildAgentManifest(profile.user.username, items, base, profile.user.id === "public-demo");
 }
 export async function readAgentContent(username: string, id: string, base: string) {
+  if (!z.uuid().safeParse(id).success) throw new AgentReadError(400, "INVALID_ARGUMENT", "Tool ID must be a UUID from the collection.");
   const profile = await agentProfile(username);
   const item = profile.selfReported.creations.find(item => item.id === id);
   if (!item) throw new AgentReadError(404, "NOT_FOUND", "Tool unavailable.");

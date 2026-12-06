@@ -15,9 +15,9 @@ export function middleware(request: NextRequest) {
     response.headers.set("Link", `</openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json", </docs>; rel="service-doc", </llms.txt>; rel="describedby", </sitemap.xml>; rel="sitemap", </.well-known/ard.json>; rel="ard"${target ? `, <${target}>; rel="alternate"; type="text/markdown"` : ""}`);
     return response;
   }
-  if (["GET", "HEAD"].includes(request.method) && ["/api", "/api/mcp/server-card"].includes(path)) return NextResponse.next();
+  if (["GET", "HEAD", "OPTIONS"].includes(request.method) && ["/api", "/api/v1", "/api/mcp/server-card"].includes(path)) return NextResponse.next();
   // Preview exposes only the synthetic example's read-only artifacts.
-  if (["GET", "HEAD"].includes(request.method) && /^\/api\/u\/alexchen\/((?:agent|profile)\.json|creations\/[a-f0-9-]{36}\/content)$/.test(path)) return NextResponse.next();
+  if (["GET", "HEAD", "OPTIONS"].includes(request.method) && /^\/api\/(?:v1\/)?u\/alexchen\/((?:agent|profile)\.json|creations\/[a-f0-9-]{36}\/content)$/.test(path)) return NextResponse.next();
   if (!isPublicPreview()) {
     const cookieMutation = /^\/api\/(me|admin)(\/|$)/.test(path) || ["/api/auth/logout", "/api/auth/dev-login"].includes(path);
     if (cookieMutation && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {

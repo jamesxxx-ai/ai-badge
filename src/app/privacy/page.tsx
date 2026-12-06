@@ -50,6 +50,9 @@ export default async function PrivacyPage() {
                 <strong>AI 工具点亮验证（MCP）：</strong>验证码的 SHA-256 摘要（不保存原码）、使用时间、MCP 握手 <code>clientInfo</code>（客户端名称与版本号）、客户端协议版本、User-Agent 及用于防暴力刷接口的单向哈希 IP（<code>SHA-256</code>，不存明文 IP）。
               </li>
               <li>
+                <strong>公开读取限流：</strong>按请求来源 IP 生成带服务端密钥的 HMAC 摘要，保存短期请求计数，不保存明文 IP。REST 与 MCP 共用每分钟额度；过期计数在后续请求时清理。浏览器 Agent 只读请求不携带账号 Cookie。
+              </li>
+              <li>
                 <strong>X（主账号 OAuth 2.0）：</strong>公开用户名、昵称、头像 URL，以及公开粉丝数、关注数、发帖数（权限范围：<code>tweet.read users.read offline.access</code>）。
               </li>
               <li>

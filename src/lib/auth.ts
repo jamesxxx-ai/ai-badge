@@ -94,7 +94,7 @@ export async function ensureUserDefaults(userId: string) {
     }),
     prisma.visibilitySetting.upsert({
       where: { userId },
-      create: { userId },
+      create: { userId, allowAgentRead: false, showOnLeaderboard: false },
       update: {},
     }),
   ]);
