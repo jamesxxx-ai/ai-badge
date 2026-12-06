@@ -4,7 +4,7 @@ import remarkGfm from "remark-gfm";
 import { Navbar } from "@/components/Navbar";
 
 export const documentationLinks = [
-  ["/docs", "接入概览"], ["/docs/api", "REST API"],
+  ["/docs", "接入概览"], ["/docs/people", "找人、服务与核验"], ["/docs/api", "REST API"],
   ["/docs/mcp", "MCP Server"], ["/docs/first-call", "首次调用 / First call"],
 ] as const;
 

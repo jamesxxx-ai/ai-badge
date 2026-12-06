@@ -1,3 +1,4 @@
+import { refreshSearchIndex } from "@/lib/search-index";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -23,6 +24,7 @@ export async function PATCH(req: NextRequest) {
     data: { isPublic: Boolean(body.isPublic) },
   });
 
+  await refreshSearchIndex(user.id);
   return NextResponse.json({ ok: true });
 }
 
@@ -55,6 +57,7 @@ export async function DELETE(req: NextRequest) {
   });
   if (!removed) return NextResponse.json({ error: "请先绑定另一个登录账号，再解绑当前账号。" }, { status: 409 });
 
+  await refreshSearchIndex(user.id);
   return NextResponse.json({ ok: true });
 }
 
@@ -94,8 +97,12 @@ export async function POST(req: NextRequest) {
           displayName: handle,
           profileUrl: `https://github.com/${handle}`,
           isPublic: true,
+          verificationMethod: "DEV_PUBLIC_HANDLE",
         },
         update: {
+          verificationMethod: "DEV_PUBLIC_HANDLE", verifiedAt: null, metricsVerifiedAt: null,
+          encryptedAccessToken: null, encryptedRefreshToken: null, tokenExpiresAt: null,
+          refreshLeaseId: null, refreshLeaseUntil: null,
           username: handle,
           profileUrl: `https://github.com/${handle}`,
         },
@@ -105,6 +112,7 @@ export async function POST(req: NextRequest) {
         githubUsername: handle,
         force: true,
       });
+      await refreshSearchIndex(user.id);
       return NextResponse.json({ ok: true, snapshot: snap });
     }
 
@@ -129,8 +137,12 @@ export async function POST(req: NextRequest) {
           displayName: handle,
           profileUrl: `https://huggingface.co/${handle}`,
           isPublic: true,
+          verificationMethod: "DEV_PUBLIC_HANDLE",
         },
         update: {
+          verificationMethod: "DEV_PUBLIC_HANDLE", verifiedAt: null, metricsVerifiedAt: null,
+          encryptedAccessToken: null, encryptedRefreshToken: null, tokenExpiresAt: null,
+          refreshLeaseId: null, refreshLeaseUntil: null,
           username: handle,
           profileUrl: `https://huggingface.co/${handle}`,
         },
@@ -140,10 +152,12 @@ export async function POST(req: NextRequest) {
         hfUsername: handle,
         force: true,
       });
+      await refreshSearchIndex(user.id);
       return NextResponse.json({ ok: true, snapshot: snap });
     }
 
     const results = await refreshAllUserPlatforms(user.id, true);
+    await refreshSearchIndex(user.id);
     return NextResponse.json({ ok: true, results });
   } catch (err) {
     return NextResponse.json(

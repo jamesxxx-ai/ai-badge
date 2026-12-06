@@ -70,7 +70,7 @@ export function LoginActionPanel({
         </Link>
       </div>
       {!xConfigured && !githubConfigured && !enableDevAuth && <p className="text-xs leading-6 text-slate-400">公开体验版 · 无需登录<br />可以试填名片与查看示例；真实账号绑定和 MCP 验证尚未开放。</p>}
-      {githubConfigured && <div className="flex justify-center"><a href="/api/auth/oauth/github/start" className="rounded-xl bg-white px-6 py-3 text-sm font-bold text-slate-950 hover:bg-slate-200">用 GitHub 登录并点亮工具 →</a></div>}
+      {githubConfigured && <div className="flex justify-center"><a href="/api/auth/oauth/github/start" className="rounded-xl bg-white px-6 py-3 text-sm font-bold text-slate-950 hover:bg-slate-200">用 GitHub 登录，生成我的 Agent 名片 →</a></div>}
       {githubConfigured && <p className="text-xs text-slate-400">仅访问公开资料，不申请私有仓库或邮箱权限。</p>}
       {xConfigured && <div className="flex justify-center">
         <a

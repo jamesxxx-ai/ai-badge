@@ -75,3 +75,11 @@ npm run test:mcp:integration
 集成检查使用全新测试数据库；重跑全套前应停止并重启测试服务。生产构建与开发服务共用 `.next/`，请顺序执行。
 
 `.data/` 中的测试会话和连接信息必须保持 git 忽略。
+
+## 0.6.0：静态检查与匿名读取（待生产发布）
+
+保存内联作品后检查导出语法；远程入口排队，作者也可在编辑器点击检查。MCP 探测只完成 initialize / tools/list，不调用作者工具。检查绑定类型、格式与内容/入口的联合 SHA-256，7 天后标记过期；不保证外部文件未变更。外部请求经过 DNS 公网验证和 TLS IP 锁定，不跟随重定向，限时、限体积。
+
+v1 `verification.status=AUTHOR_DECLARED`、`runtimeTested=false` 保持兼容；新增 `staticCheck` 单独说明 L1 结果。L2/L3 未开发。
+
+用量是匿名读者日次数，IP/UA/日期 HMAC 去重，跨 REST/MCP 不重复；不是认证 Agent 数，可能被多地址刷量。原始 IP 不入库，日明细保留 90 天，累计值另存。作者可隐藏统计；作品删除时清理。详见 `/docs/people`。

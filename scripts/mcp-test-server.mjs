@@ -24,7 +24,7 @@ try {
   await run("npx", ["tsx", "prisma/seed.ts"]);
   const { PrismaClient } = await import("@prisma/client");
   const db = new PrismaClient({ datasourceUrl: dbUrl });
-  const user = await db.user.create({ data: { username: "mcp-integration", displayName: "MCP Integration Test", selfProfile: { create: { specialties: [], productLinksJson: [], hackathonAwardsJson: [] } }, visibilitySetting: { create: {} } } });
+  const user = await db.user.create({ data: { username: "mcp-integration", displayName: "MCP Integration Test", selfProfile: { create: { specialties: [], productLinksJson: [], hackathonAwardsJson: [] } }, visibilitySetting: { create: { allowAgentRead: true } } } });
   const session = randomBytes(32).toString("base64url");
   await db.userSession.create({ data: { userId: user.id, tokenHash: createHash("sha256").update(session).digest("hex"), expiresAt: new Date(Date.now() + 86400000) } });
   await db.$disconnect();

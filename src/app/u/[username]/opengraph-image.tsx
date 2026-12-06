@@ -1,3 +1,4 @@
+import { summarizeVerification } from "@/lib/verification-summary";
 import { ImageResponse } from "next/og";
 import { loadPublicProfileByUsername } from "@/lib/profile-loader";
 
@@ -48,6 +49,7 @@ export default async function OpenGraphImage({
     );
   }
 
+  const verification = summarizeVerification(data);
   const litTools = data.toolsWall.lights.slice(0, 7);
   const totalStars = data.github?.totalStars ?? 0;
   const score = data.activity.visibleScore ? data.activity.scoreBreakdown.totalScore : "—";
@@ -200,7 +202,7 @@ export default async function OpenGraphImage({
               <span style={{ fontSize: "20px", color: "#94a3b8" }}>/100</span>
             </div>
             <span style={{ fontSize: "15px", color: "#cbd5e1" }}>
-              AI Activity Score
+              AI Activity Score · OAuth {verification.verifiedCount} · MCP {verification.mcpConnections}
             </span>
           </div>
         </div>

@@ -1,3 +1,7 @@
+import { loadCreationEvidence } from "./tool-usage";
+import { defaultVisibility } from "./visibility";
+import { accountEvidence } from "./verification-summary";
+import type { PublicService } from "./services-input";
 import { prisma } from "./db";
 import { isPublicPreview } from "./deployment-mode";
 import { createDemoProfile } from "./demo-profile";
@@ -45,6 +49,7 @@ async function loadDatabaseProfile(
     where: { username },
     include: {
       connectedAccounts: true,
+      services: { orderBy: { sortOrder: "asc" } },
       toolLights: {
         include: { tool: true },
         orderBy: [{ tier: "desc" }, { tool: { sortOrder: "asc" } }],
@@ -67,25 +72,9 @@ async function loadDatabaseProfile(
     orderBy: { sortOrder: "asc" },
   });
 
-  const vis = user.visibilitySetting ?? {
-    showToolsWall: true,
-    showSelfReportedTools: true,
-    showGithub: true,
-    showHuggingFace: true,
-    showMcpServices: true,
-    showHeatmap: true,
-    showActivityScore: true,
-    showBio: true,
-    showCity: true,
-    showSpecialties: true,
-    showProducts: true,
-    showCreations: true,
-    showAwards: true,
-    showSocials: true,
-    showCurrentStatus: true,
-    allowAgentRead: false,
-    showOnLeaderboard: true,
-  };
+  const vis = user.visibilitySetting ?? { ...defaultVisibility, discoverableSince: null };
+  const config = await prisma.systemConfig.findUnique({ where: { key: "verification_freshness_days" } });
+  const freshnessDays = typeof config?.valueJson === "number" ? Math.min(30, Math.max(1, config.valueJson)) : 7;
 
   const bypass = Boolean(options.includeHiddenForOwner);
 
@@ -114,8 +103,8 @@ async function loadDatabaseProfile(
     (t) => t.tier === "SELF_REPORTED"
   ).length;
 
-  const gh = showGithubSection ? user.githubSnapshot : null;
-  const hf = showHfSection ? user.huggingFaceSnapshot : null;
+  const gh = showGithubSection && (!ghAccount || ghAccount.username?.toLowerCase() === user.githubSnapshot?.githubUsername.toLowerCase()) ? user.githubSnapshot : null;
+  const hf = showHfSection && (!hfAccount || hfAccount.username?.toLowerCase() === user.huggingFaceSnapshot?.hfUsername.toLowerCase()) ? user.huggingFaceSnapshot : null;
 
   const visibleToolIds = new Set(visibleToolLights.map(t => t.toolId));
   const publicToolCounts: Record<string, number> = {};
@@ -173,6 +162,8 @@ async function loadDatabaseProfile(
       isPublic: a.isPublic,
       lastSyncedAt: a.lastSyncedAt?.toISOString() ?? null,
       lastSyncStatus: a.lastSyncStatus,
+      verification: accountEvidence(a, Date.now(), freshnessDays),
+      isOAuthVerified: accountEvidence(a, Date.now(), freshnessDays).isOAuthVerified,
     }));
 
   const self = user.selfProfile;
@@ -187,6 +178,14 @@ async function loadDatabaseProfile(
       createdAt: user.createdAt.toISOString(),
     },
     visibility: vis,
+    creationEvidence: await loadCreationEvidence(user.id, readAiCreations(self?.creationsJson, vis.showCreations, bypass), vis.showUsageStats),
+    services: user.services.filter(s => bypass || (vis.showServices && s.isPublic)).map(s => ({
+      id: s.id, title: s.title, description: s.description, tags: s.tags,
+      priceMinMinor: s.priceMinMinor, priceMaxMinor: s.priceMaxMinor, currency: s.currency,
+      pricingUnit: s.pricingUnit, deliveryDaysMin: s.deliveryDaysMin, deliveryDaysMax: s.deliveryDaysMax,
+      availability: s.availability, availableFrom: s.availableFrom?.toISOString() ?? null,
+      contactMethod: s.contactMethod, contactUrl: s.contactUrl ?? "", isPublic: s.isPublic, provenance: "SELF_REPORTED",
+    } as PublicService)),
     selfReported: {
       creations: readAiCreations(self?.creationsJson, vis.showCreations, bypass),
       bio: bypass || vis.showBio ? self?.bio ?? null : null,
@@ -253,7 +252,8 @@ async function loadDatabaseProfile(
         ? {
             githubUsername: gh.githubUsername,
             profileUrl: gh.profileUrl ?? `https://github.com/${gh.githubUsername}`,
-            isOAuthVerified: Boolean(ghAccount?.encryptedAccessToken),
+            isOAuthVerified: accountEvidence(ghAccount, Date.now(), freshnessDays).status === "VERIFIED",
+            verification: accountEvidence(ghAccount, Date.now(), freshnessDays),
             totalPublicRepos: gh.totalPublicRepos,
             totalStars: gh.totalStars,
             topRepos: (gh.topReposJson ?? []) as unknown as ClassifiedRepo[],
@@ -281,7 +281,8 @@ async function loadDatabaseProfile(
         ? {
             hfUsername: hf.hfUsername,
             profileUrl: hf.profileUrl ?? `https://huggingface.co/${hf.hfUsername}`,
-            isOAuthVerified: Boolean(hfAccount?.encryptedAccessToken),
+            isOAuthVerified: accountEvidence(hfAccount, Date.now(), freshnessDays).status === "VERIFIED",
+            verification: accountEvidence(hfAccount, Date.now(), freshnessDays),
             modelsCount: hf.modelsCount,
             datasetsCount: hf.datasetsCount,
             spacesCount: hf.spacesCount,

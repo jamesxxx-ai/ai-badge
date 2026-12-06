@@ -1,3 +1,4 @@
+import { refreshSearchIndex } from "@/lib/search-index";
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { resolveLoginIdentity } from "@/lib/login-identity";
@@ -80,6 +81,7 @@ export async function GET(
       metrics: profile.metrics,
     });
 
+    await refreshSearchIndex(user.id);
     if (signingIn) await createUserSession(user.id, req.headers.get("user-agent"));
 
     // The user can refresh public contribution statistics from the dashboard.

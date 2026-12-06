@@ -58,18 +58,25 @@ model User {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  sessions            UserSession[]
-  connectedAccounts   ConnectedAccount[]
-  toolLights          ToolLightRecord[]
-  verificationCodes   VerificationCode[]
-  githubSnapshot      GithubSnapshot?
-  huggingFaceSnapshot HuggingFaceSnapshot?
-  dailyActivities     DailyActivity[]
-  selfProfile         SelfProfile?
-  visibilitySetting   VisibilitySetting?
-  packageSnapshots    PackageSnapshot[]
-  orcidSnapshots      OrcidWorkSnapshot[]
+  sessions                 UserSession[]
+  connectedAccounts        ConnectedAccount[]
+  toolLights               ToolLightRecord[]
+  verificationCodes        VerificationCode[]
+  githubSnapshot           GithubSnapshot?
+  huggingFaceSnapshot      HuggingFaceSnapshot?
+  dailyActivities          DailyActivity[]
+  selfProfile              SelfProfile?
+  visibilitySetting        VisibilitySetting?
+  packageSnapshots         PackageSnapshot[]
+  orcidSnapshots           OrcidWorkSnapshot[]
+  services                 Service[]
+  searchIndex              ProfileSearchIndex?
+  toolUsageDays            ToolUsageDaily[]
+  toolUsageTotals          ToolUsageTotal[]
+  staticChecks             ToolStaticCheck[]
+  platformRefreshAttemptAt DateTime?
 
+  @@index([platformRefreshAttemptAt])
   @@index([activityScore(sort: Desc)])
 }
 
@@ -87,7 +94,7 @@ model UserSession {
 }
 
 model ConnectedAccount {
-  id                    String          @id @default(cuid())
+  id                    String              @id @default(cuid())
   userId                String
   provider              AccountProvider
   providerAccountId     String
@@ -98,14 +105,19 @@ model ConnectedAccount {
   encryptedAccessToken  String?
   encryptedRefreshToken String?
   tokenExpiresAt        DateTime?
+  verifiedAt            DateTime?
+  metricsVerifiedAt     DateTime?
+  verificationMethod    VerificationMethod?
+  refreshLeaseUntil     DateTime?
+  refreshLeaseId        String?
   scopes                String?
   metricsJson           Json?
-  isPublic              Boolean         @default(true)
+  isPublic              Boolean             @default(true)
   lastSyncedAt          DateTime?
-  lastSyncStatus        String          @default("OK")
+  lastSyncStatus        String              @default("OK")
   lastSyncError         String?
-  createdAt             DateTime        @default(now())
-  updatedAt             DateTime        @updatedAt
+  createdAt             DateTime            @default(now())
+  updatedAt             DateTime            @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -253,7 +265,7 @@ model HuggingFaceSnapshot {
 model DailyActivity {
   id              String   @id @default(cuid())
   userId          String
-  date            String   // YYYY-MM-DD (UTC)
+  date            String // YYYY-MM-DD (UTC)
   githubCount     Int      @default(0)
   toolVerifyCount Int      @default(0)
   hfPublishCount  Int      @default(0)
@@ -284,27 +296,32 @@ model SelfProfile {
 }
 
 model VisibilitySetting {
-  id                    String   @id @default(cuid())
-  userId                String   @unique
-  showToolsWall         Boolean  @default(true)
-  showSelfReportedTools Boolean  @default(true)
-  showGithub            Boolean  @default(true)
-  showHuggingFace       Boolean  @default(true)
-  showMcpServices       Boolean  @default(true)
-  showHeatmap           Boolean  @default(true)
-  showActivityScore     Boolean  @default(true)
-  showBio               Boolean  @default(true)
-  showCity              Boolean  @default(true)
-  showSpecialties       Boolean  @default(true)
-  showProducts          Boolean  @default(true)
-  showCreations         Boolean  @default(true)
-  showAwards            Boolean  @default(true)
-  showSocials           Boolean  @default(true)
-  showCurrentStatus     Boolean  @default(true)
+  id                    String  @id @default(cuid())
+  userId                String  @unique
+  showToolsWall         Boolean @default(true)
+  showSelfReportedTools Boolean @default(true)
+  showGithub            Boolean @default(true)
+  showHuggingFace       Boolean @default(true)
+  showMcpServices       Boolean @default(true)
+  showHeatmap           Boolean @default(true)
+  showActivityScore     Boolean @default(true)
+  showBio               Boolean @default(true)
+  showCity              Boolean @default(true)
+  showSpecialties       Boolean @default(true)
+  showProducts          Boolean @default(true)
+  showCreations         Boolean @default(true)
+  showAwards            Boolean @default(true)
+  showSocials           Boolean @default(true)
+  showCurrentStatus     Boolean @default(true)
 
   // Phase 2 Reserved: Agent JSON / Read-only MCP & Leaderboard opt-in
-  allowAgentRead    Boolean @default(true)
-  showOnLeaderboard Boolean @default(true)
+  allowAgentRead    Boolean   @default(false)
+  showOnLeaderboard Boolean   @default(false)
+  discoverable      Boolean   @default(false)
+  discoverableSince DateTime?
+  showServices      Boolean   @default(true)
+  showUsageStats    Boolean   @default(true)
+  showDiscoverScore Boolean   @default(true)
   fieldOverrides    Json?
 
   updatedAt DateTime @updatedAt
@@ -360,5 +377,122 @@ model VerificationRateBucket {
   key       String   @id
   count     Int      @default(1)
   expiresAt DateTime
+
   @@index([expiresAt])
+}
+
+enum VerificationMethod {
+  OAUTH
+  PUBLIC_API
+  DEV_PUBLIC_HANDLE
+}
+
+enum PricingUnit {
+  FIXED
+  HOURLY
+  PER_TASK
+  PER_PROJECT
+}
+
+enum Availability {
+  AVAILABLE
+  LIMITED
+  UNAVAILABLE
+}
+
+enum ContactMethod {
+  URL
+  X_DM
+  GITHUB
+  PLATFORM_INQUIRY
+}
+
+model Service {
+  id              String        @id @default(cuid())
+  userId          String
+  title           String
+  description     String
+  tags            String[]
+  priceMinMinor   Int?
+  priceMaxMinor   Int?
+  currency        String        @default("USD")
+  pricingUnit     PricingUnit   @default(PER_PROJECT)
+  deliveryDaysMin Int?
+  deliveryDaysMax Int?
+  availability    Availability  @default(AVAILABLE)
+  availableFrom   DateTime?
+  contactMethod   ContactMethod @default(URL)
+  contactUrl      String?
+  isPublic        Boolean       @default(true)
+  inquiryEnabled  Boolean       @default(false)
+  sortOrder       Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, sortOrder])
+}
+
+model ProfileSearchIndex {
+  userId        String      @id
+  username      String      @unique
+  displayName   String
+  headline      String?
+  tags          String[]
+  searchText    String
+  oauthVerified Int         @default(0)
+  semiVerified  Int         @default(0)
+  availability  WorkStatus?
+  servicesCount Int         @default(0)
+  usage30d      Int         @default(0)
+  discoverScore Int         @default(0)
+  updatedAt     DateTime    @updatedAt
+  user          User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([oauthVerified(sort: Desc)])
+  @@index([tags], type: Gin)
+}
+
+enum UsageSource {
+  MCP_GET_TOOL_CONTENT
+  REST_CONTENT
+}
+
+model ToolUsageDaily {
+  id         String      @id @default(cuid())
+  userId     String
+  creationId String
+  day        String
+  actorHash  String
+  source     UsageSource
+  createdAt  DateTime    @default(now())
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Deliberately excludes source: switching REST/MCP does not count twice.
+  @@unique([userId, creationId, day, actorHash])
+  @@index([userId, day])
+  @@index([day])
+}
+
+model ToolUsageTotal {
+  userId     String
+  creationId String
+  readerDays Int      @default(0)
+  since      DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, creationId])
+}
+
+model ToolStaticCheck {
+  userId        String
+  creationId    String
+  contentSha256 String
+  status        String
+  checkedAt     DateTime @default(now())
+  method        String
+  detail        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, creationId])
 }

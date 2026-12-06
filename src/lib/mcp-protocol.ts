@@ -89,6 +89,7 @@ export async function handleMcpJsonRpcMessage(
     ip?: string | null;
     now?: Date;
     baseUrl?: string;
+    request?: Request;
   }
 ): Promise<{
   response: JsonRpcResponse | null;
@@ -225,7 +226,7 @@ export async function handleMcpJsonRpcMessage(
     };
 
     if (MCP_READ_TOOL_DEFINITIONS.some(tool => tool.name === rawParams.name)) {
-      return { response: { jsonrpc: "2.0", id: msg.id ?? null, result: await callAgentReadTool(rawParams.name!, rawParams.arguments, context.baseUrl || "https://ai-badge.vercel.app") } };
+      return { response: { jsonrpc: "2.0", id: msg.id ?? null, result: await callAgentReadTool(rawParams.name!, rawParams.arguments, context.baseUrl || "https://ai-badge.vercel.app", context.request) } };
     }
     if (rawParams.name !== "verify") {
       return {
@@ -234,7 +235,7 @@ export async function handleMcpJsonRpcMessage(
           id: msg.id ?? null,
           error: {
             code: -32602,
-            message: `Unknown tool: ${String(rawParams.name)}. Available tools: verify, get_profile, list_profile_tools, get_tool_content`,
+            message: `Unknown tool: ${String(rawParams.name)}. Available tools: verify, ${MCP_READ_TOOL_DEFINITIONS.map(t => t.name).join(", ")}`,
           },
         },
       };

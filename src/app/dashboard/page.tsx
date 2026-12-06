@@ -5,7 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { ToolIcon } from "@/components/ToolIcon";
+import { CopyShareLink } from "@/components/CopyShareLink";
+import { ServicesEditor } from "@/components/ServicesEditor";
 import { AiCreationsEditor } from "@/components/AiCreationsEditor";
+import type { computeDiscoverability } from "@/lib/discoverability";
 import type { AiCreation } from "@/lib/ai-creations";
 import {
   Sparkles,
@@ -270,6 +273,7 @@ export default function DashboardPage() {
   const lightMap = new Map(
     profile.toolsWall.lights.map((l) => [l.toolId, l])
   );
+  const discoverability = data?.discoverability as ReturnType<typeof computeDiscoverability> | undefined;
   const accountMap = new Map(
     connectedAccounts.map((a) => [a.provider, a])
   );
@@ -469,6 +473,16 @@ export default function DashboardPage() {
           sectionVisible={visibility.showCreations !== false}
         />
 
+        <ServicesEditor onSaved={() => fetchMe(false)} />
+        <section className="rounded-2xl border border-cyan-500/30 bg-slate-900/60 p-5">
+          <h2 className="text-lg font-semibold">允许别人的 Agent 按需求搜到我</h2>
+          {discoverability && <div className="my-4 rounded-xl border border-slate-700 p-4"><p>Agent 可发现度：{discoverability.score}/100（仅按已保存的公开字段计算）</p><p className="mt-2 text-xs text-slate-400">{discoverability.note}</p><ul className="mt-3 space-y-1 text-sm text-slate-300">{discoverability.nextSteps.slice(0,4).map(s=><li key={s.action}>{s.action} +{s.points}</li>)}</ul></div>}
+          <p className="my-3 text-sm leading-6 text-slate-300">默认关闭。开启后，搜索可显示昵称、公开简介与技能、服务数量、核验摘要和公开接单状态。需先允许 Agent 读取并公开简介或技能。关闭可停止后续搜索展示，已下载内容无法撤回。公开主页仍可由持有链接的人访问；noindex 只是给搜索引擎的提示。</p>
+          <label className="flex items-center gap-2"><input type="checkbox" checked={visibility.discoverable === true} onChange={()=>handleToggleVis("discoverable")} /> 允许按需求发现我</label>
+          {visibility.discoverable && visibility.allowAgentRead && visibility.showDiscoverScore !== false && <CopyShareLink url={`/u/${profile.user.username}/score`} />}
+          {visibility.discoverable && visibility.allowAgentRead && visibility.showDiscoverScore !== false && <Link href={`/u/${profile.user.username}/score`} className="mt-4 inline-block text-cyan-300 underline">查看并分享 Agent 可发现度分数卡 →</Link>}
+        </section>
+
         {/* Modules B, C, D: Connected Platforms */}
         <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-5">
           <div>
@@ -476,7 +490,7 @@ export default function DashboardPage() {
               模块 B / C / D：平台授权绑定与数据同步
             </h2>
             <p className="text-xs text-slate-400">
-              全部采用官方 OAuth / 公开接口最小权限读取，令牌 AES-256-GCM 加密存储，每天自动刷新一次
+              全部采用官方 OAuth / 公开接口最小权限读取，令牌 AES-256-GCM 加密存储，定时刷新；以最近成功核验时间为准
             </p>
           </div>
 
@@ -535,6 +549,7 @@ export default function DashboardPage() {
                       )}
                     </div>
                     <p className="mt-1 text-xs text-slate-400">{item.desc}</p>
+                    {bound?.lastSyncStatus === "REAUTH_REQUIRED" && <p className="mt-2 text-xs text-amber-300">授权已失效，请重新授权。公开核验状态已降级。</p>}
                   </div>
 
                   <div className="flex shrink-0 items-center gap-2">
@@ -885,8 +900,13 @@ export default function DashboardPage() {
                 ["showSocials", "显示已绑定社交账号"],
                 ["showBio", "显示个人简介"],
                 ["showCity", "显示所在城市"],
+                ["showSpecialties", "显示擅长方向标签"],
+                ["showCurrentStatus", "显示合作与求职状态"],
                 ["showProducts", "显示独立产品链接"],
                 ["showCreations", "显示我构建的 Agent 工具"],
+                ["showServices", "展示服务与报价"],
+                ["showUsageStats", "展示匿名读取统计（日去重）"],
+                ["showDiscoverScore", "公开 Agent 可发现度分数卡"],
                 ["allowAgentRead", "开放公开名片与工具的 Agent 读取接口"],
                 ["showAwards", "显示黑客松奖项"],
               ].map(([key, label]) => (

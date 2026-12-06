@@ -1,3 +1,4 @@
+import { remainingRefreshMs } from "./refresh-budget";
 import { checkRateLimit } from "./rate-limit";
 
 interface CacheEntry<T> {
@@ -18,6 +19,7 @@ export interface ExternalFetchOptions extends RequestInit {
 }
 
 function sleep(ms: number): Promise<void> {
+  if (remainingRefreshMs() <= ms) return Promise.reject(new Error("Refresh time budget exhausted"));
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
@@ -71,9 +73,10 @@ export async function fetchExternalJson<T>(
 
     for (let attempt = 0; attempt <= retries; attempt++) {
       try {
+        if (remainingRefreshMs() <= 0) throw new Error("Refresh time budget exhausted");
         const res = await fetch(url, {
           ...fetchInit,
-          signal: AbortSignal.timeout(timeoutMs),
+          signal: AbortSignal.timeout(Math.max(1,Math.min(timeoutMs,remainingRefreshMs()))),
         });
 
         // Handle GitHub / X / HF rate-limit responses gracefully
@@ -92,9 +95,9 @@ export async function fetchExternalJson<T>(
         }
 
         if (!res.ok) {
-          const errBody = await res.text().catch(() => "");
+          await res.body?.cancel();
           throw new Error(
-            `Upstream HTTP ${res.status}: ${errBody.slice(0, 240) || res.statusText}`
+            `Upstream HTTP ${res.status}`
           );
         }
 

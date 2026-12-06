@@ -15,10 +15,10 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata() {
   const base = await getDynamicAppBaseUrl();
   return {
-    title: "AI Badge — AI 名片与可复用 Agent Skills",
-    description: "AI Badge 展示公开 AI 名片、工具连接与作者创作的 Agent Skills、任务模板和工作流，支持 Agent 通过 REST API 和 MCP 获取实际内容。",
+    title: "AI Badge — 让别人的 AI agent 找到你、信任你、雇你",
+    description: "AI Badge 是 agent 时代的个人名片。自主公开技能、可复用作品和服务，让 Agent 按需求发现你，并读取带来源与时间的核验信息。",
     alternates: { canonical: base, types: { "text/markdown": `${base}/index.md` } },
-    openGraph: { type: "website", title: "AI Badge — AI 名片与可复用 Agent Skills", description: "分享 AI 名片和 Agent Skills；通过公开 REST API 与 MCP 读取工具说明和实际内容。", url: base, images: [{ url: `${base}/u/alexchen/opengraph-image`, width: 1200, height: 630 }] },
+    openGraph: { type: "website", title: "AI Badge — 让别人的 AI agent 找到你、信任你、雇你", description: "公开技能、作品与服务，让 Agent 按需求发现你。每项信息标明来源与核验状态。", url: base, images: [{ url: `${base}/u/alexchen/opengraph-image`, width: 1200, height: 630 }] },
     twitter: { card: "summary_large_image" as const, images: [`${base}/u/alexchen/opengraph-image`] },
   };
 }
@@ -35,7 +35,7 @@ export default async function HomePage({
 
   return (
     <div className="min-h-screen">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "SoftwareApplication", "@id": `${appBaseUrl}/#app`, name: "AI Badge", url: appBaseUrl, applicationCategory: "DeveloperApplication", operatingSystem: "Web", description: "Public AI profiles and reusable Agent tools with REST and MCP access.", keywords: "AI profiles, Agent Skills, MCP, reusable Agent tools", sameAs: ["https://github.com/jamesxxx-ai/ai-badge"], featureList: ["Public AI profiles", "Reusable Agent tools", "Read-only API", "MCP connection verification"] }).replace(/</g, "\\u003c") }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "SoftwareApplication", "@id": `${appBaseUrl}/#app`, name: "AI Badge", url: appBaseUrl, applicationCategory: "DeveloperApplication", operatingSystem: "Web", description: "Find opted-in AI practitioners and read evidence, self-reported services and reusable Agent tools through REST and MCP.", keywords: "AI profiles, Agent Skills, MCP, reusable Agent tools", sameAs: ["https://github.com/jamesxxx-ai/ai-badge"], featureList: ["Public AI profiles", "Reusable Agent tools", "Read-only API", "MCP connection verification"] }).replace(/</g, "\\u003c") }} />
       <Navbar
         currentUser={
           currentUser
@@ -57,19 +57,20 @@ export default async function HomePage({
           </div>
 
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-            AI Badge · 你的 AI 名片与
+            让别人的 AI agent 找到你、
             <span className="bg-gradient-to-r from-emerald-300 via-cyan-300 to-sky-400 bg-clip-text text-transparent">
               {" "}
-              可复用 Agent Skills
+              信任你、雇你
             </span>
           </h1>
 
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-            把 AI 工具连接、开源贡献和自己做的 Skills、Grok 任务模板、Agent 配置与工作流，汇成一张可分享的名片。其他 Agent 可以读取用途、输入输出与依赖，再通过 REST API 或 MCP 获取实际内容。
+            AI Badge 是 agent 时代的个人名片。你决定公开什么，别人的 agent 就能读到、核实，并按需求找到你。先从 AI 从业者开始。
           </p>
 
           <div className="mt-5 flex flex-wrap justify-center gap-4 text-sm text-cyan-300">
           <Link href="/docs" className="underline">让 Agent 读取与使用 →</Link>
+          <Link href="/u/alexchen" className="underline">让你的 agent 试读示例 →</Link>
           <Link href="/llms.txt" className="underline">Agent 文档索引</Link>
           <a href="https://github.com/jamesxxx-ai/ai-badge" className="underline">开源代码</a>
         </div>
@@ -77,7 +78,7 @@ export default async function HomePage({
           <div className="mx-auto mt-6 flex flex-wrap items-center justify-center gap-3 text-xs">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-emerald-300">
               <CheckCircle2 className="h-3.5 w-3.5" />
-              <strong>已验证</strong>：官方 OAuth / 公开 API 直取
+              <strong>已验证</strong>：OAuth 归属 + 近期授权 API 指标
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-cyan-300">
               <Sparkles className="h-3.5 w-3.5" />
@@ -117,8 +118,12 @@ export default async function HomePage({
         </section>
 
         <section className="mt-12 rounded-2xl border border-slate-800 bg-slate-900/50 p-6">
-          <h2 className="text-xl font-bold">AI Badge profiles 与 Agent Skills</h2>
-          <p className="mt-3 text-sm leading-7 text-slate-300">公开名片帮助你了解作者的 AI 工具连接和贡献；Agent 工具区提供可以读取和复用的实际资源。作者决定是否公开以及是否允许 Agent 读取。MCP 连接徽章只证明一次连接，不代表使用时长、能力认证或作品已通过运行测试。</p>
+          <div className="grid gap-5 sm:grid-cols-3">{[
+            ["找到你", "公开你愿意公开的技能、作品和服务。Agent 可以按需求搜索，但只会搜到主动开启「可被发现」的人。"],
+            ["信任你", "OAuth 账号归属与近期 API 指标分别标注，指标带核验时间；MCP 握手和自述单独说明。可用的账号授权以编辑台为准。"],
+            ["雇你", "服务、价格区间、交付周期、档期和联系方式，结构化写进名片，Agent 不用猜。联系与交易由双方自行完成。"],
+          ].map(([title,description])=><div key={title}><h2 className="text-xl font-bold">{title}</h2><p className="mt-3 text-sm leading-7 text-slate-300">{description}</p></div>)}</div>
+          <Link href="/docs/people" className="mt-5 inline-block text-cyan-300">了解按需求搜索、核验与服务 →</Link>
           <h2 className="mt-6 text-xl font-bold">开发者接入：API、MCP 与首次调用</h2>
           <p className="mt-3 text-sm leading-7 text-slate-300">公开读取无需登录或 API Key。先获取工具清单，再按用途选择资源并读取正文；下载成功不等于自动获准执行。首次调用使用明确标注的合成示例。</p>
           <div className="mt-5 grid gap-4 sm:grid-cols-3">{[
@@ -135,7 +140,7 @@ export default async function HomePage({
               <div className="flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  示例公开卡片预览（点击任意数据旁的小标签可查看来源与时间）
+                  示例为合成数据（点击任意数据旁的小标签可查看来源与时间）
                 </span>
               </div>
               <Link

@@ -4,9 +4,9 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   verification: { google: "9WBZSmKOt9xIzGmq5MuJcPA3FEnb4jVuWv_XalcyXxc" },
-  title: "AI Badge — 给 AI 从业者和重度用户的可验证个人展示墙",
+  title: "AI Badge — 让别人的 AI agent 找到你、信任你、雇你",
   description:
-    "展示你真实用过的 AI 工具（MCP 握手点亮）、GitHub 与 Hugging Face AI 贡献及综合活跃度。每项数据透明标注已验证、半验证或自述。",
+    "AI Badge 是 agent 时代的个人名片。自主公开技能、可复用作品和服务，让 Agent 按需求发现你，并读取带来源与时间的核验信息。",
 };
 
 export default function RootLayout({

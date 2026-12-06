@@ -1,3 +1,5 @@
+import { loadAgentArtifacts } from "./agent-artifacts";
+import { recordToolUsage, type UsageContext } from "./tool-usage";
 import { projectAgentProfile } from "./agent-projection";
 import { z } from "zod";
 import { loadPublicProfileByUsername } from "./profile-loader";
@@ -17,17 +19,22 @@ export async function agentProfile(username: string) {
 }
 export async function readAgentCollection(username: string, base: string, toolId?: string) {
   if (toolId && !z.uuid().safeParse(toolId).success) throw new AgentReadError(400, "INVALID_ARGUMENT", "Tool ID must be a UUID from the collection.");
-  const profile = await agentProfile(username);
-  const items = toolId ? profile.selfReported.creations.filter(item => item.id === toolId) : profile.selfReported.creations;
+  if (!usernameSchema.safeParse(username).success) throw new AgentReadError(400,"INVALID_ARGUMENT","Invalid username.");
+  const profile = await loadAgentArtifacts(username);
+  if (!profile) throw new AgentReadError(404,"NOT_FOUND","Profile unavailable or Agent reading disabled.");
+  const items = toolId ? profile.items.filter(item => item.id === toolId) : profile.items;
   if (toolId && !items.length) throw new AgentReadError(404, "NOT_FOUND", "Tool unavailable.");
-  return buildAgentManifest(profile.user.username, items, base, profile.user.id === "public-demo");
+  return buildAgentManifest(profile.user.username, items, base, profile.user.id === "public-demo", profile.evidence);
 }
-export async function readAgentContent(username: string, id: string, base: string) {
+export async function readAgentContent(username: string, id: string, base: string, ctx?: UsageContext) {
   if (!z.uuid().safeParse(id).success) throw new AgentReadError(400, "INVALID_ARGUMENT", "Tool ID must be a UUID from the collection.");
-  const profile = await agentProfile(username);
-  const item = profile.selfReported.creations.find(item => item.id === id);
+  if (!usernameSchema.safeParse(username).success) throw new AgentReadError(400,"INVALID_ARGUMENT","Invalid username.");
+  const profile = await loadAgentArtifacts(username);
+  if (!profile) throw new AgentReadError(404,"NOT_FOUND","Profile unavailable or Agent reading disabled.");
+  const item = profile.items.find(item => item.id === id);
   if (!item) throw new AgentReadError(404, "NOT_FOUND", "Tool unavailable.");
-  const tool = buildAgentManifest(profile.user.username, [item], base, profile.user.id === "public-demo").tools[0];
+  const tool = buildAgentManifest(profile.user.username, [item], base, profile.user.id === "public-demo", profile.evidence).tools[0];
+  if (item.delivery === "INLINE") await recordToolUsage(profile.user.id, item.id, ctx);
   return { tool, content: item.delivery === "INLINE" ? creationExport(item).text : null };
 }
 export async function readAgentProfile(username: string, base: string) {

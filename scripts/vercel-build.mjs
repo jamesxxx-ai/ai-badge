@@ -15,6 +15,11 @@ function run(cmd, args) {
 }
 
 async function main() {
+  // Branch previews must never migrate a shared production database.
+  if (process.env.VERCEL_ENV === "preview" && process.env.PREVIEW_DATABASE_ISOLATED !== "true") {
+    process.env.PUBLIC_PREVIEW = "true";
+    console.log("[Vercel Build] Branch preview uses synthetic data; no database migration.");
+  }
   await run("npx", ["prisma", "generate"]);
 
   const dbUrl = process.env.DATABASE_URL || "";

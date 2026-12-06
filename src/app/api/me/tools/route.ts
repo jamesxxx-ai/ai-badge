@@ -1,3 +1,4 @@
+import { refreshSearchIndex } from "@/lib/search-index";
 import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
@@ -40,6 +41,7 @@ export async function POST(req: NextRequest) {
       });
       await recomputeUserActivityInDb(user.id);
     }
+    await refreshSearchIndex(user.id);
     return NextResponse.json({ ok: true });
   }
 
@@ -50,6 +52,7 @@ export async function POST(req: NextRequest) {
       await tx.toolLightRecord.deleteMany({ where: { userId: user.id, toolId: tool.id } });
       await recomputeUserActivityInDb(user.id, tx);
     });
+    await refreshSearchIndex(user.id);
     return NextResponse.json({ ok: true });
   }
 
@@ -58,6 +61,7 @@ export async function POST(req: NextRequest) {
       where: { userId: user.id, toolId: tool.id },
       data: { isPublic: Boolean(body.isPublic) },
     });
+    await refreshSearchIndex(user.id);
     return NextResponse.json({ ok: true });
   }
 

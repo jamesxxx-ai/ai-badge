@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { consumePublicRead } from "@/lib/public-read-limit";
+import { consumePublicRead, trustedClientAddress } from "@/lib/public-read-limit";
 import { getDynamicAppBaseUrl } from "@/lib/request-origin";
 import { handleMcpJsonRpcMessage, resolveMcpSessionHeader, SUPPORTED_PROTOCOL_VERSIONS } from "@/lib/mcp-protocol";
 import { prismaVerificationStore } from "@/lib/verification-prisma";
@@ -66,8 +66,8 @@ export async function POST(req: NextRequest) {
     if (session && version && session.protocolVersion !== version) return failure(req, 400, -32600, "Protocol version differs from the initialized session");
     if (msg.method === "initialize" && msg.id === undefined) return failure(req, 400, -32600, "initialize requires a request id");
     const { response, newSessionToken } = await handleMcpJsonRpcMessage(msg, {
-      store: prismaVerificationStore, session, baseUrl: await getDynamicAppBaseUrl(),
-      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
+      store: prismaVerificationStore, session, request: req, baseUrl: await getDynamicAppBaseUrl(),
+      ip: trustedClientAddress(req),
       userAgent: req.headers.get("user-agent")?.slice(0, 255),
     });
     const h: Record<string, string> = { ...headers(req), ...quota.headers };

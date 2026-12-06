@@ -5,7 +5,8 @@ import { prefersMarkdown } from "../src/lib/markdown-negotiation";
 import { agentOpenApi } from "../src/lib/agent-openapi";
 import { ardCatalog, apiCatalog } from "../src/lib/agent-discovery";
 import { createDemoProfile } from "../src/lib/demo-profile";
-const loader = vi.hoisted(() => ({ loadPublicProfileByUsername: vi.fn() }));
+const loader = vi.hoisted(() => ({ loadPublicProfileByUsername: vi.fn(), loadAgentArtifacts: vi.fn() }));
+vi.mock("../src/lib/agent-artifacts", () => ({loadAgentArtifacts:loader.loadAgentArtifacts}));
 vi.mock("../src/lib/profile-loader", () => loader);
 import { readAgentProfile, readAgentContent, readAgentCollection } from "../src/lib/agent-reader";
 import { callAgentReadTool } from "../src/lib/mcp-agent-tools";
@@ -48,6 +49,7 @@ describe("shared Agent read permissions", () => {
  it("denies all read helpers and MCP tools when Agent reading is disabled", async () => {
   const p = createDemoProfile(); p.visibility.allowAgentRead = false;
   loader.loadPublicProfileByUsername.mockResolvedValue(p);
+  loader.loadAgentArtifacts.mockResolvedValue(null);
   await expect(readAgentProfile("alexchen", base)).rejects.toMatchObject({ status: 404 });
   await expect(readAgentCollection("alexchen", base)).rejects.toMatchObject({ status: 404 });
   await expect(readAgentContent("alexchen", p.selfReported.creations[0].id, base)).rejects.toMatchObject({ status: 404 });
@@ -56,7 +58,9 @@ describe("shared Agent read permissions", () => {
   expect(JSON.stringify(result)).not.toContain(p.selfReported.creations[0].content);
  });
  it("exports an explicit profile projection without account internals", async () => {
-  loader.loadPublicProfileByUsername.mockResolvedValue(createDemoProfile());
+  const demo = createDemoProfile();
+  loader.loadPublicProfileByUsername.mockResolvedValue(demo);
+  loader.loadAgentArtifacts.mockResolvedValue({user:demo.user,items:demo.selfReported.creations,evidence:{}});
   const p = await readAgentProfile("alexchen", base);
   expect(p.isDemo).toBe(true); expect(p.tools.tools).toHaveLength(2);
   expect(p).not.toHaveProperty("user"); expect(p).not.toHaveProperty("visibility"); expect(p).not.toHaveProperty("role");

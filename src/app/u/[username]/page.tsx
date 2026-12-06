@@ -1,3 +1,6 @@
+import { profileJsonLd } from "@/lib/profile-jsonld";
+import { canDiscover } from "@/lib/visibility";
+import { summarizeVerification } from "@/lib/verification-summary";
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,9 +32,9 @@ export async function generateMetadata({
   const score = data.activity.scoreBreakdown.totalScore;
 
   const title = `${data.user.displayName} (@${data.user.username}) — AI Badge`;
-  const description = data.user.id === "public-demo" ? "AI Badge 公开示例：工具箱、开源贡献与活跃热力图。全部为合成数据，欢迎体验。" : `AI 活跃度 ${score}/100 · 已点亮 ${litCount} 款 MCP 验证工具${
-    stars > 0 ? ` · GitHub ${stars} ⭐` : ""
-  }。点击查看可验证 AI 履历与综合热力图。`;
+  const evidence = summarizeVerification(data);
+  const description = data.user.id === "public-demo" ? "AI Badge 合成示例：名片、作品、服务与核验信息。不是实际委托或能力认证。" : `${data.user.displayName} · ${data.selfReported.specialties.join("、") || "公开 AI 名片"} · 已验证 ${evidence.verifiedCount} 项 · ${data.selfReported.currentStatus === "OPEN_TO_GIGS" ? "自述开放合作" : "档期请查阅公开服务"}`;
+
   const ogImageUrl = `${baseUrl}/u/${encodeURIComponent(
     data.user.username
   )}/opengraph-image`;
@@ -39,6 +42,7 @@ export async function generateMetadata({
   return {
     title,
     description,
+    robots: canDiscover(data.visibility) ? { index: true, follow: true } : { index: false, follow: false },
     alternates: data.visibility.allowAgentRead ? { types: { "application/json": `${baseUrl}/api/v1/u/${encodeURIComponent(data.user.username)}/agent.json`, "text/markdown": `${baseUrl}/u/${encodeURIComponent(data.user.username)}/agent.md` } } : undefined,
     openGraph: {
       title,
@@ -96,6 +100,7 @@ export default async function UserPublicProfilePage({
         isAdmin={isAdminUser(currentUser)}
       />
 
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(profileJsonLd(data, appBaseUrl)).replace(/</g, "\\u003c") }} />
       <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
         {isOwner && (
           <div className="mb-4 flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200">
