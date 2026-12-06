@@ -15,7 +15,7 @@ export function buildAgentManifest(username: string, items: AiCreation[], baseUr
       loadOrInvoke: item.instructions,
       verification: { status: "AUTHOR_DECLARED", runtimeTested: false },
       entry: item.delivery === "INLINE" ? {
-        type: item.delivery, url: `${baseUrl}/api/u/${encodeURIComponent(username)}/creations/${item.id}/content`,
+        type: item.delivery, url: `${baseUrl}/api/v1/u/${encodeURIComponent(username)}/creations/${item.id}/content`,
         format: item.format, filename: creationExport(item).filename,
         sha256: createHash("sha256").update(creationExport(item).text).digest("hex"),
       } : { type: item.delivery, url: item.url, format: item.delivery === "FILE" ? item.format : undefined },

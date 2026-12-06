@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "ai-badge": { "url": "https://ai-badge.vercel.app/api/mcp" }
+  }
+}

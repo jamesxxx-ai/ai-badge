@@ -12,9 +12,11 @@
 
 所有适配情况均为作者声明，标记「运行未实测」，不授予 MCP 验证状态或增加活跃度分数。含脚本和附件的 Skill 需选择完整工具包入口；不承诺跨所有 Agent 一键安装。生产构建会应用 `20261206100000_ai_creations` migration。范围、限制和验收见 [Agent 工具分区记录](docs/AI-CREATIONS.md)。
 
-## Agent 发现与读取（本分支）
+## Agent 发现与读取
 
 首页提供 `/docs`、`/openapi.json`、`/llms.txt` 和 MCP 发现入口。公开名片支持 JSON 与 Markdown；MCP 除点亮验证外，增加 `get_profile`、`list_profile_tools`、`get_tool_content`，让 Agent 从名片读取工具清单并取得真实正文。所有入口共用作者读取开关及隐藏规则；获取正文不代表安装或运行通过。范围、验证与 Ora 评分边界见 [Agent 读取优化记录](docs/AGENT-READINESS.md)。
+
+公开客户端优先使用 `/api/v1` 和 `/api/v1/u/用户名/agent.json`；旧 `/api/u` 链接继续兼容。生产数据库执行每 IP 每分钟 240 次共享读取额度，响应提供剩余额度和重试时间。支持 WebMCP 的浏览器可直接调用页面上的只读工具；普通浏览器仍可使用原页面。可安装的 [使用 Skill](skills/use-ai-badge/SKILL.md) 与 [MCP 配置](skills/use-ai-badge/mcp.json) 均可审查。实现边界与验收见 [可靠读取记录](docs/AGENT-RELIABILITY.md)。
 
 ## 无数据库的体验模式
 

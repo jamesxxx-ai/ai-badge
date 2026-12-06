@@ -351,7 +351,7 @@ export function ProfileShowcaseCard({
         </section>
       )}
 
-      <AiCreationsSection items={data.selfReported.creations} isDemo={isDemo} manifestUrl={data.visibility.allowAgentRead ? `/api/u/${encodeURIComponent(data.user.username)}/agent.json` : undefined} />
+      <AiCreationsSection items={data.selfReported.creations} isDemo={isDemo} manifestUrl={data.visibility.allowAgentRead ? `/api/v1/u/${encodeURIComponent(data.user.username)}/agent.json` : undefined} />
 
       {/* 4A. Highlighted Published MCP Services */}
       {data.github && data.github.publishedMcp.length > 0 && (

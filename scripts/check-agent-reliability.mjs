@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { prisma as db } from "../src/lib/db.ts";
+import { prismaVerificationStore } from "../src/lib/verification-prisma.ts";
+import { browserAgentTools } from "../src/lib/browser-agent-tools.ts";
+import { ensureUserDefaults } from "../src/lib/auth.ts";
+const cfg=JSON.parse(await readFile('.data/mcp-test-runtime.json','utf8'));
+assert.match(cfg.origin,/^http:\/\/127\.0\.0\.1:/);
+const get=(path,options)=>fetch(cfg.origin+path,options);
+try {
+  const old=await get('/api/u/alexchen/agent.json'), pinned=await get('/api/v1/u/alexchen/agent.json');
+  assert.equal(old.status,200);assert.equal(pinned.status,200);assert.deepEqual(await old.json(),await pinned.json());
+  assert.equal(pinned.headers.get('ai-badge-api-version'),'1');assert.ok(Number(pinned.headers.get('ratelimit-remaining'))>=0);
+  const invalid=await get('/api/v1',{headers:{'AI-Badge-API-Version':'99'}});assert.equal(invalid.status,400);assert.equal((await invalid.json()).code,'UNSUPPORTED_VERSION');
+  const unknown=await get('/api/v8/missing');assert.equal(unknown.status,404);assert.equal((await unknown.json()).code,'NOT_FOUND');
+  const wrongMethod=await get('/api/v1/u/alexchen/profile.json',{method:'POST'});assert.equal(wrongMethod.status,405);assert.equal((await wrongMethod.json()).code,'METHOD_NOT_ALLOWED');
+  const badId=await get('/api/v1/u/alexchen/agent.json?tool=invalid');assert.equal(badId.status,400);assert.equal((await badId.json()).code,'INVALID_ARGUMENT');
+  const preflight=await get('/api/v1/u/alexchen/profile.json',{method:'OPTIONS',headers:{origin:'https://client.example','Access-Control-Request-Headers':'AI-Badge-API-Version'}});assert.equal(preflight.status,204);assert.match(preflight.headers.get('access-control-allow-headers'),/AI-Badge-API-Version/);
+  console.log('PASS v1 aliases preserve payloads; unsupported versions, unknown paths, methods and IDs return structured errors; browser preflight works');
+  const tools=browserAgentTools((path,options)=>get(path,options));
+  const list=await tools[1].execute({username:'alexchen'});assert.equal(list.tools.length,2);
+  const content=await tools[2].execute({username:'alexchen',toolId:list.tools[0].id});assert.match(content.content,/^---\nname:/);
+  assert.ok((await tools[0].execute({username:'mcp-other-owner'})).error);
+  const other=await db.user.findUniqueOrThrow({where:{username:'mcp-other-owner'}});
+  await ensureUserDefaults(other.id);
+  assert.equal((await db.visibilitySetting.findUniqueOrThrow({where:{userId:other.id}})).allowAgentRead,false);
+  assert.ok((await tools[0].execute({username:'mcp-other-owner'})).error);
+  console.log('PASS the browser Agent handlers retrieve actual inline artifacts through anonymous HTTP and return permission errors');
+  const key=`public-read-concurrency:${Date.now()}`;
+  const results=await Promise.all(Array.from({length:8},()=>prismaVerificationStore.rateLimit({key,limit:3,windowMs:60000})));
+  assert.equal(results.filter(r=>r.allowed).length,3);assert.ok(results.filter(r=>!r.allowed).every(r=>r.retryAfterSec>0));
+  const row=await db.verificationRateBucket.findFirstOrThrow({where:{key:{startsWith:'public-read:'}}});
+  assert.match(row.key,/^public-read:[a-f0-9]{64}:\d+$/);
+  const base=row.key.slice(0,row.key.lastIndexOf(':'));
+  // Seed only this disposable database to exercise HTTP saturation without load-testing production.
+  const window=Math.floor(Date.now()/60000);
+  for(const w of [window,window+1]) await db.verificationRateBucket.upsert({where:{key:`${base}:${w}`},create:{key:`${base}:${w}`,count:240,expiresAt:new Date((w+1)*60000)},update:{count:240}});
+  const blocked=await get('/api/v1/u/alexchen/profile.json');assert.equal(blocked.status,429);assert.equal((await blocked.json()).code,'RATE_LIMITED');assert.ok(Number(blocked.headers.get('retry-after'))>0);
+  const mcp=await get('/api/mcp',{method:'POST',headers:{'content-type':'application/json',accept:'application/json, text/event-stream'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'initialize',params:{protocolVersion:'2025-11-25',capabilities:{},clientInfo:{name:'read-limit-test',version:'1'}}})});assert.equal(mcp.status,429);assert.equal((await mcp.json()).error.data.code,'RATE_LIMITED');assert.ok(Number(mcp.headers.get('retry-after'))>0);
+  assert.equal((await get('/docs.md')).status,200);
+  await db.verificationRateBucket.deleteMany({where:{key:{startsWith:'public-read:'}}});
+  assert.equal((await get('/api/v1')).status,200);
+  console.log('PASS database concurrency admits exactly the quota; REST and new MCP sessions share 429 limits; docs remain accessible and reads recover');
+} finally { await db.verificationRateBucket.deleteMany({where:{key:{startsWith:'public-read:'}}});await db.$disconnect(); }

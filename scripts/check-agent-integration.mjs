@@ -11,7 +11,7 @@ const patch = body => fetch(base + "/api/me", { method: "PATCH", headers: { cook
 const home = await get("/"); assert.equal(home.status, 200); assert.ok(home.headers.get("link").includes('rel="service-desc"'));
 const html = await home.text(); assert.ok(html.includes('/docs')); assert.ok(html.includes('application/ld+json'));
 const index = await (await get("/api")).json();
-const spec = await (await get(index.openapi)).json(); assert.equal(spec.openapi, "3.1.0"); assert.ok(spec.paths["/api/u/{username}/agent.json"]);
+const spec = await (await get(index.openapi)).json(); assert.equal(spec.openapi, "3.1.0"); assert.ok(spec.paths["/api/v1/u/{username}/agent.json"]);
 const md = await get("/", { accept: "text/markdown" }); assert.match(md.headers.get("content-type"), /text\/markdown/); assert.match(md.headers.get("vary"), /Accept/i); assert.ok((await md.text()).includes("/api/mcp"));
 for(const path of ["/robots.txt", "/sitemap.xml", "/llms.txt", "/docs.md", "/auth.md", "/skill.md", "/.well-known/ard.json", "/.well-known/api-catalog"]) assert.equal((await get(path)).status,200,path);
 console.log("PASS a no-JavaScript client discovers docs, schemas, Markdown and real public API from the homepage");

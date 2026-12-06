@@ -1,4 +1,4 @@
-export const AGENT_VERSION = "0.3.0";
+export const AGENT_VERSION = "0.4.0";
 export function agentDocs(base: string) {
   return `# AI Badge API and MCP guide
 
@@ -9,16 +9,16 @@ Use AI Badge when a user supplies an AI Badge profile link and asks you to inspe
 
 ## Start from a profile
 1. Extract the username from /u/{username}. Do not use /dashboard: it is a private browser editor.
-2. GET ${base}/api/u/{username}/profile.json for a compact profile, or GET ${base}/api/u/{username}/agent.json for only the reusable tools.
+2. GET ${base}/api/v1/u/{username}/profile.json for a compact profile, or GET ${base}/api/v1/u/{username}/agent.json for only the reusable tools.
 3. Pick a tool by description, useWhen, inputs, expectedOutputs, runtime and dependencies. Compatible agents are author claims; runtimeTested is false.
 4. Follow entry.url. INLINE points to the exact exported text; verify SHA-256 against entry.sha256. FILE and PACKAGE point to author-hosted artifacts; MCP_ENDPOINT is a service address. The site does not fetch these external URLs for you.
 5. Check the content and dependencies, then load it using the target Agent's supported mechanism. Retrieving content is not permission to execute scripts, install packages or share credentials. Preserve your host's approval rules.
 
 ## Working anonymous example
 ~~~sh
-curl -fsS '${base}/api/u/alexchen/agent.json'
-curl -fsS '${base}/api/u/alexchen/agent.json?tool=b4c09561-a722-423f-9469-113f454ccfd1'
-curl -fsS '${base}/api/u/alexchen/creations/b4c09561-a722-423f-9469-113f454ccfd1/content'
+curl -fsS '${base}/api/v1/u/alexchen/agent.json'
+curl -fsS '${base}/api/v1/u/alexchen/agent.json?tool=b4c09561-a722-423f-9469-113f454ccfd1'
+curl -fsS '${base}/api/v1/u/alexchen/creations/b4c09561-a722-423f-9469-113f454ccfd1/content'
 ~~~
 The alexchen profile and its tools are explicitly synthetic examples. Use them to test reads without writing production data. An empty tools array is a valid result, not a service failure.
 
@@ -45,13 +45,23 @@ Resources expose this guide; resource templates expose user tool collections and
 - 400 INVALID_ARGUMENT: correct the username or tool arguments; do not blindly retry.
 - 404 NOT_FOUND: absent/hidden tool, missing profile or disabled Agent reads; do not try another surface to bypass it.
 - 503 SERVICE_UNAVAILABLE: retry with backoff; REST responses include Retry-After: 30.
-- 429: if returned by the host or verification service, respect Retry-After when present and back off. Public reads have no promised throughput or SLA; do not bulk enumerate accounts.
+- 429 RATE_LIMITED: wait at least Retry-After seconds, then retry with jitter. Do not spin or open new sessions to evade limits.
+- 400 UNSUPPORTED_VERSION: use AI-Badge-API-Version: 1; newer major versions are not supported yet.
+- 405 METHOD_NOT_ALLOWED: public REST endpoints accept GET / HEAD / OPTIONS only.
+
+## Request budgets
+Production uses a shared database-backed quota of 240 requests per 60-second fixed window per Vercel client IP. REST profile/tool reads, their legacy aliases, Markdown profiles, /api and MCP POST requests share it. A new MCP session does not reset the quota. Verification also retains its stricter code/IP limits. Metadata/docs and CORS OPTIONS do not consume this budget. Inspect RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset (seconds), RateLimit-Policy and Retry-After. Clients behind the same NAT share a quota. Self-hosted deployments without Vercel share a conservative host bucket; previews use a process-local limit for synthetic reads only. Quota storage failure returns 503 with Retry-After: 30 rather than silently disabling enforcement. No throughput or availability SLA is promised.
 - MCP tool failures use isError with a structured code; protocol errors use JSON-RPC errors.
 
 Reads are bounded to at most 20 tools per profile and 30,000 input characters per tool. No pagination is needed for this collection. Hidden items are filtered before serialization. Disabling Agent reads blocks JSON, Markdown and MCP reads, even for a logged-in owner. Public HTML remains publicly readable. Responses use no-store so privacy changes are checked on every request; downloaded copies cannot be revoked.
 
 ## Versioning and links
-REST payload schemaVersion is 1.0; additive fields may be added. Clients should tolerate unknown fields. Breaking contracts will use a new version and be documented before removal; there are no announced deprecations.
+Use /api/v1 for discovery and /api/v1/u/{username}/... for reads. AI-Badge-API-Version: 1 is optional and is echoed on responses. Unsupported header versions return 400; unimplemented version paths return JSON 404. Legacy /api/u/... URLs remain v1 aliases, not redirects. Payload schemaVersion stays 1.0; tolerate additive fields. Breaking contracts require a new major path. Before retiring v1, we will publish at least 90 days notice in this guide and send Deprecation and Sunset response headers; no retirement is scheduled.
+
+## Browser Agents and portable setup
+On supported browsers, the homepage, docs and public profile pages register read-only WebMCP tools through document.modelContext: get_profile, list_profile_tools, get_tool_content. They call the same public API without cookies and honor abort signals, privacy and rate limits. Unsupported browsers retain normal UI, REST and remote MCP. This is experimental browser support, not universal availability.
+
+The portable [usage Skill](${base}/skill.md) can be loaded as SKILL.md by an Agent that supports skills. An installable repository copy and MCP client configuration live at https://github.com/jamesxxx-ai/ai-badge/tree/main/skills/use-ai-badge. No scripts or packages are installed automatically.
 
 - [OpenAPI 3.1](${base}/openapi.json)
 - [Authentication and permissions](${base}/auth.md)
@@ -74,7 +84,7 @@ export function agentIndex(base: string) {
 
 ## Examples
 - [Example profile](${base}/u/alexchen/agent.md): compact Markdown, synthetic data.
-- [Example tools](${base}/api/u/alexchen/agent.json): discover actual content URLs and hashes.
+- [Example tools](${base}/api/v1/u/alexchen/agent.json): discover actual content URLs and hashes.
 
 ## Website
 - [Home](${base}/index.md)
@@ -90,10 +100,10 @@ export function agentHome(base: string) {
 Share your AI tool connections, public contributions and tools you build. Readers can discover Skills, task templates (including Grok), Agent configurations, executable workflows and MCP services.
 
 ## For Agents
-Start with [the API and MCP guide](${base}/docs.md) or [OpenAPI](${base}/openapi.json). Public reads require no login. Connect MCP at ${base}/api/mcp or fetch a profile's /api/u/{username}/agent.json collection. Download exact content from each entry URL.
+Start with [the API and MCP guide](${base}/docs.md) or [OpenAPI](${base}/openapi.json). Public reads require no login. Connect MCP at ${base}/api/mcp or fetch a profile's /api/v1/u/{username}/agent.json collection. Download exact content from each entry URL.
 
 - [Read the synthetic example](${base}/u/alexchen/agent.md)
-- [Fetch example tool metadata](${base}/api/u/alexchen/agent.json)
+- [Fetch example tool metadata](${base}/api/v1/u/alexchen/agent.json)
 - [Machine index](${base}/llms.txt)
 - [MCP configuration](${base}/.well-known/mcp.json)
 

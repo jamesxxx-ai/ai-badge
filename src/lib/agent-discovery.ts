@@ -1,9 +1,13 @@
 import { AGENT_VERSION } from "./agent-docs";
 export function apiIndex(base: string, preview = false) {
-  return { name: "AI Badge", version: AGENT_VERSION, docs: `${base}/docs`, openapi: `${base}/openapi.json`, mcp: `${base}/api/mcp`, example: `${base}/api/u/alexchen/agent.json`, authentication: "Public reads need no login; owner must enable Agent reading. Browser editing remains private.", mode: preview ? "synthetic-preview; MCP and account writes disabled" : "production" };
+  return { name: "AI Badge", version: AGENT_VERSION, docs: `${base}/docs`, openapi: `${base}/openapi.json`, mcp: `${base}/api/mcp`, example: `${base}/api/v1/u/alexchen/agent.json`, authentication: "Public reads need no login; owner must enable Agent reading. Browser editing remains private.", mode: preview ? "synthetic-preview; MCP and account writes disabled" : "production" };
 }
 export function mcpCard(base: string) {
-  return { name: "app.vercel.ai-badge/mcp", title: "AI Badge MCP", description: "Read opt-in public AI profiles and reusable tools; verify an owner-requested client connection.", version: AGENT_VERSION, serverUrl: `${base}/api/mcp`, remotes: [{ type: "streamable-http", url: `${base}/api/mcp` }], documentationUrl: `${base}/docs` };
+  return { $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json", name: "app.vercel.ai-badge/mcp", title: "AI Badge MCP", description: "Read public AI profiles and reusable tools; verify an owner-requested client connection.", version: AGENT_VERSION,
+    icons: [{ src: `${base}/icon.svg`, mimeType: "image/svg+xml", sizes: ["any"] }],
+    remotes: [{ type: "streamable-http", url: `${base}/api/mcp`, protocolVersions: ["2025-11-25", "2025-06-18", "2025-03-26"] }],
+    websiteUrl: `${base}/docs`, repository: { source: "github", url: "https://github.com/jamesxxx-ai/ai-badge" } };
+
 }
 export function ardCatalog(base: string) {
  const host = new URL(base).hostname;
