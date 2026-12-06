@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { randomUUID, createHash } from "node:crypto";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+const cfg = JSON.parse(await readFile(".data/mcp-test-runtime.json", "utf8"));
+assert.match(cfg.origin, /^http:\/\/127\.0\.0\.1:/);
+const base = cfg.origin;
+const get = (path, headers = {}) => fetch(new URL(path, base), { headers });
+const patch = body => fetch(base + "/api/me", { method: "PATCH", headers: { cookie: cfg.cookie, origin: base, "content-type": "application/json" }, body: JSON.stringify(body) });
+const home = await get("/"); assert.equal(home.status, 200); assert.ok(home.headers.get("link").includes('rel="service-desc"'));
+const html = await home.text(); assert.ok(html.includes('/docs')); assert.ok(html.includes('application/ld+json'));
+const index = await (await get("/api")).json();
+const spec = await (await get(index.openapi)).json(); assert.equal(spec.openapi, "3.1.0"); assert.ok(spec.paths["/api/u/{username}/agent.json"]);
+const md = await get("/", { accept: "text/markdown" }); assert.match(md.headers.get("content-type"), /text\/markdown/); assert.match(md.headers.get("vary"), /Accept/i); assert.ok((await md.text()).includes("/api/mcp"));
+for(const path of ["/robots.txt", "/sitemap.xml", "/llms.txt", "/docs.md", "/auth.md", "/skill.md", "/.well-known/ard.json", "/.well-known/api-catalog"]) assert.equal((await get(path)).status,200,path);
+console.log("PASS a no-JavaScript client discovers docs, schemas, Markdown and real public API from the homepage");
+const discovered = await (await get("/.well-known/mcp.json")).json();
+const client = new Client({ name: "agent-read-integration", version: "1.0" });
+await client.connect(new StreamableHTTPClientTransport(new URL(discovered.servers[0].url)));
+try {
+ const tools = await client.listTools();
+ for (const name of ["get_profile", "list_profile_tools", "get_tool_content"]) assert.equal(tools.tools.find(t=>t.name===name).annotations.readOnlyHint,true);
+ const resources = await client.listResources(); assert.ok(resources.resources.length);
+ const doc = await client.readResource({uri:resources.resources[0].uri}); assert.ok(doc.contents[0].text.includes("get_tool_content"));
+ assert.equal((await client.listResourceTemplates()).resourceTemplates.length,2);
+ const list = await client.callTool({ name: "list_profile_tools", arguments: { username: "alexchen" } }); assert.equal(list.isError,false);
+ const first = list.structuredContent.tools[0];
+ const content = await client.callTool({ name: "get_tool_content", arguments: { username:"alexchen", toolId:first.id } }); assert.equal(content.isError,false);
+ const downloaded = await (await get(first.entry.url)).text(); assert.equal(downloaded,content.structuredContent.content);
+ assert.equal(createHash("sha256").update(downloaded).digest("hex"),first.entry.sha256);
+ const profile = await client.callTool({ name:"get_profile",arguments:{username:"alexchen"} });assert.equal(profile.isError,false);assert.equal(profile.structuredContent.isDemo,true);
+ console.log("PASS standard MCP SDK discovers, lists and retrieves exact artifacts with matching HTTP hashes and valid output schemas");
+ const item = {id:randomUUID(),title:"Local integration tool",kind:"PROMPT",description:"Sort a provided list",agents:["Test Agent"],url:"",content:"PUBLIC-AGENT-ARTIFACT",instructions:"Read the template and provide a list",delivery:"INLINE",format:"TEXT",trigger:"Sort a list",runtime:"Text instruction client",inputs:"List of strings",outputs:"Sorted JSON array",dependencies:"None",isPublic:true};
+ const hidden = {...item,id:randomUUID(),title:"HIDDEN-AGENT-ITEM",content:"PRIVATE-AGENT-ARTIFACT",isPublic:false};
+ assert.equal((await patch({selfProfile:{creations:[item,hidden]},visibility:{showCreations:true,allowAgentRead:true}})).status,200);
+ const privatePaths = [`/api/u/mcp-integration/agent.json?tool=${hidden.id}`,`/api/u/mcp-integration/creations/${hidden.id}/content`];
+ for (const path of privatePaths) assert.equal((await get(path)).status,404);
+ for (const path of ["/api/u/mcp-integration/profile.json","/api/u/mcp-integration/agent.json","/u/mcp-integration/agent.md"]) {const r=await get(path);assert.equal(r.status,200);assert.ok(!(await r.text()).includes(hidden.content));}
+ const privateMcp=await client.callTool({name:"get_tool_content",arguments:{username:"mcp-integration",toolId:hidden.id}});assert.equal(privateMcp.isError,true);
+ const publicMd=await get('/u/mcp-integration',{accept:'text/markdown'});assert.match(publicMd.headers.get('content-type'),/text\/markdown/);
+ assert.equal((await patch({visibility:{allowAgentRead:false}})).status,200);
+ for (const path of ["/api/u/mcp-integration/profile.json","/api/u/mcp-integration/agent.json","/u/mcp-integration/agent.md",`/api/u/mcp-integration/creations/${item.id}/content`]) { const r=await get(path,{cookie:cfg.cookie});assert.equal(r.status,404);assert.equal((await r.json()).code,"NOT_FOUND"); }
+ assert.equal((await client.callTool({name:"get_profile",arguments:{username:"mcp-integration"}})).isError,true);
+ await assert.rejects(client.readResource({uri:"aibadge://users/mcp-integration/tools"}));
+ await assert.rejects(client.readResource({uri:"https://internal.example/secret"}));
+ assert.equal((await patch({visibility:{allowAgentRead:true,showCreations:false}})).status,200);
+ const hiddenSection=await client.callTool({name:"list_profile_tools",arguments:{username:"mcp-integration"}});assert.deepEqual(hiddenSection.structuredContent.tools,[]);
+ assert.equal((await client.callTool({name:"get_tool_content",arguments:{username:"mcp-integration",toolId:item.id}})).isError,true);
+ console.log("PASS hidden tools, disabled Agent reads and section visibility apply consistently to REST, Markdown, MCP tools and resources, including owner cookies");
+} finally { await client.close(); await patch({selfProfile:{creations:[]},visibility:{showCreations:true,allowAgentRead:true}}); }

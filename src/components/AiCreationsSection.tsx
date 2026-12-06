@@ -77,6 +77,7 @@ export function AiCreationsSection({ items, isDemo = false, manifestUrl }: { ite
         <div>
           <h2 className="flex items-center gap-2 text-base font-semibold text-white"><Boxes className="h-5 w-5 text-violet-300" /> 我构建的 Agent 工具 <span className="text-sm font-normal text-slate-500">{items.length}</span></h2>
           <p className="mt-1.5 text-xs leading-5 text-slate-400">把名片链接交给 Agent，让它读取用途、运行条件与实际内容。</p>
+          {manifestUrl && <div className="mt-2 flex flex-wrap gap-3 text-xs text-cyan-300"><a href={manifestUrl}>全部工具 JSON ↗</a><a href="/docs">Agent 接入说明 ↗</a></div>}
         </div>
         <span className="rounded-full border border-slate-700 bg-slate-800/60 px-2.5 py-1 text-[11px] text-slate-400">{isDemo ? "合成示例" : "作者提供 · 运行未实测"}</span>
       </div>

@@ -44,6 +44,7 @@ export function Navbar({
             <Link href="/privacy" className="hover:text-white transition">
               隐私与安全说明
             </Link>
+            <Link href="/docs" className="hover:text-white transition">Agent / API</Link>
             {isAdmin && (
               <Link
                 href="/admin"

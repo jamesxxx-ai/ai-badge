@@ -1,10 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isPublicPreview } from "./lib/deployment-mode";
+import { prefersMarkdown } from "./lib/markdown-negotiation";
 
 export function middleware(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  if (["GET", "HEAD"].includes(request.method) && !path.startsWith("/api") && path !== "/dashboard" && path !== "/admin") {
+    let target: string | undefined;
+    if (path === "/") target = "/index.md";
+    else if (path === "/docs") target = "/docs.md";
+    else if (/^\/u\/[a-zA-Z0-9_-]+$/.test(path)) target = `${path}/agent.md`;
+    const response = target && prefersMarkdown(request.headers.get("accept"))
+      ? NextResponse.rewrite(new URL(target, request.url)) : NextResponse.next();
+    response.headers.set("Vary", "Accept");
+    response.headers.set("Link", `</openapi.json>; rel="service-desc"; type="application/vnd.oai.openapi+json", </docs>; rel="service-doc", </llms.txt>; rel="describedby", </sitemap.xml>; rel="sitemap", </.well-known/ard.json>; rel="ard"${target ? `, <${target}>; rel="alternate"; type="text/markdown"` : ""}`);
+    return response;
+  }
+  if (["GET", "HEAD"].includes(request.method) && ["/api", "/api/mcp/server-card"].includes(path)) return NextResponse.next();
   // Preview exposes only the synthetic example's read-only artifacts.
-  if (["GET", "HEAD"].includes(request.method) && /^\/api\/u\/alexchen\/(agent\.json|creations\/[a-f0-9-]{36}\/content)$/.test(path)) return NextResponse.next();
+  if (["GET", "HEAD"].includes(request.method) && /^\/api\/u\/alexchen\/((?:agent|profile)\.json|creations\/[a-f0-9-]{36}\/content)$/.test(path)) return NextResponse.next();
   if (!isPublicPreview()) {
     const cookieMutation = /^\/api\/(me|admin)(\/|$)/.test(path) || ["/api/auth/logout", "/api/auth/dev-login"].includes(path);
     if (cookieMutation && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
@@ -27,4 +40,4 @@ export function middleware(request: NextRequest) {
   );
 }
 
-export const config = { matcher: ["/api/:path*", "/dashboard", "/admin"] };
+export const config = { matcher: ["/api/:path*", "/dashboard", "/admin", "/", "/docs", "/u/:path*"] };
