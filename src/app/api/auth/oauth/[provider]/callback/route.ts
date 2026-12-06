@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { prisma } from "@/lib/db";
+import { resolveLoginIdentity } from "@/lib/login-identity";
 import {
   createUserSession,
-  ensureUserDefaults,
   getCurrentUser,
 } from "@/lib/auth";
 import {
@@ -13,8 +12,6 @@ import {
   parseOAuthState,
   saveConnectedAccountEncrypted,
 } from "@/lib/providers/oauth";
-import { syncGithubForUser } from "@/lib/providers/github";
-import { syncHuggingFaceForUser } from "@/lib/providers/huggingface";
 
 export async function GET(
   req: NextRequest,
@@ -23,6 +20,9 @@ export async function GET(
   const { provider: rawProvider } = await context.params;
   const provider = rawProvider.toLowerCase() as OAuthProviderSlug;
   const baseUrl = getAppBaseUrl();
+  if (!["x", "github", "youtube", "linkedin", "huggingface"].includes(provider)) {
+    return NextResponse.json({ error: "Unsupported provider" }, { status: 400 });
+  }
 
   const code = req.nextUrl.searchParams.get("code");
   const stateParam = req.nextUrl.searchParams.get("state");
@@ -30,7 +30,7 @@ export async function GET(
 
   if (oauthError || !code || !stateParam) {
     return NextResponse.redirect(
-      `${baseUrl}/dashboard?oauth_error=${encodeURIComponent(
+      `${baseUrl}/?oauth_error=${encodeURIComponent(
         oauthError || "missing_code"
       )}`
     );
@@ -40,13 +40,13 @@ export async function GET(
   const expectedCookie = cookieStore.get(`oauth_state_${provider}`)?.value;
   cookieStore.delete(`oauth_state_${provider}`);
 
-  if (!expectedCookie || expectedCookie !== stateParam) {
-    return NextResponse.redirect(`${baseUrl}/dashboard?oauth_error=state_mismatch`);
-  }
-
-  const parsedState = parseOAuthState(stateParam);
+  const parsedState = expectedCookie ? parseOAuthState(stateParam, expectedCookie) : null;
   if (!parsedState || parsedState.provider !== provider) {
-    return NextResponse.redirect(`${baseUrl}/dashboard?oauth_error=state_expired`);
+    return NextResponse.redirect(`${baseUrl}/?oauth_error=state_expired`);
+  }
+  let user = await getCurrentUser();
+  if ((parsedState.userId || null) !== (user?.id || null)) {
+    return NextResponse.redirect(`${baseUrl}/?oauth_error=session_changed`);
   }
 
   try {
@@ -56,45 +56,9 @@ export async function GET(
       codeVerifier: parsedState.codeVerifier,
     });
 
-    let user = await getCurrentUser();
-
-    // X is the primary login account: find or create User if not currently logged in
-    if (provider === "x" && !user) {
-      const existingBinding = await prisma.connectedAccount.findUnique({
-        where: {
-          provider_providerAccountId: {
-            provider: "X",
-            providerAccountId: profile.providerAccountId,
-          },
-        },
-        include: { user: true },
-      });
-
-      if (existingBinding) {
-        user = existingBinding.user;
-      } else {
-        const baseHandle = (profile.username || "ai_user")
-          .toLowerCase()
-          .replace(/[^a-z0-9_-]/g, "")
-          .slice(0, 24) || "ai_user";
-        const conflict = await prisma.user.findUnique({
-          where: { username: baseHandle },
-        });
-        const finalUsername = conflict
-          ? `${baseHandle}_${Math.floor(100 + Math.random() * 900)}`
-          : baseHandle;
-
-        user = await prisma.user.create({
-          data: {
-            username: finalUsername,
-            displayName: profile.displayName || finalUsername,
-            avatarUrl: profile.avatarUrl,
-          },
-        });
-        await ensureUserDefaults(user.id);
-      }
-
-      await createUserSession(user.id, req.headers.get("user-agent"));
+    const signingIn = !user && (provider === "x" || provider === "github");
+    if (signingIn) {
+      user = await resolveLoginIdentity({ ...profile, providerEnum: provider === "x" ? "X" : "GITHUB" });
     }
 
     if (!user) {
@@ -116,25 +80,15 @@ export async function GET(
       metrics: profile.metrics,
     });
 
-    if (provider === "github" && profile.username) {
-      await syncGithubForUser({
-        userId: user.id,
-        githubUsername: profile.username,
-        force: true,
-      }).catch(() => {});
-    } else if (provider === "huggingface" && profile.username) {
-      await syncHuggingFaceForUser({
-        userId: user.id,
-        hfUsername: profile.username,
-        force: true,
-      }).catch(() => {});
-    }
+    if (signingIn) await createUserSession(user.id, req.headers.get("user-agent"));
 
-    return NextResponse.redirect(`${baseUrl}/dashboard?connected=${provider}`);
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : "oauth_exchange_failed";
+    // The user can refresh public contribution statistics from the dashboard.
+    // Keep sign-in limited to identity so slow upstream statistics cannot block MCP onboarding.
+    return NextResponse.redirect(`${baseUrl}/verify?connected=${provider}`);
+  } catch {
+    const msg = "authorization_failed";
     return NextResponse.redirect(
-      `${baseUrl}/dashboard?oauth_error=${encodeURIComponent(msg.slice(0, 120))}`
+      `${baseUrl}/?oauth_error=${encodeURIComponent(msg.slice(0, 120))}`
     );
   }
 }

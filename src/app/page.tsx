@@ -25,7 +25,7 @@ export async function generateMetadata() {
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ oauth_missing?: string }>;
+  searchParams: Promise<{ oauth_missing?: string; oauth_error?: string }>;
 }) {
   const params = await searchParams;
   const currentUser = await getCurrentUser();
@@ -74,7 +74,7 @@ export default async function HomePage({
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-cyan-300">
               <Sparkles className="h-3.5 w-3.5" />
-              <strong>半验证</strong>：远程 MCP 一次性验证码握手
+              <strong>MCP 连接</strong>：一次性验证码与客户端握手
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-slate-300">
               <UserPen className="h-3.5 w-3.5" />
@@ -85,6 +85,8 @@ export default async function HomePage({
           {!currentUser ? (
             <LoginActionPanel
               xConfigured={!isPublicPreview() && isProviderConfigured("x")}
+              githubConfigured={!isPublicPreview() && isProviderConfigured("github")}
+              oauthError={params.oauth_error}
               enableDevAuth={!isPublicPreview() && process.env.NODE_ENV !== "production" && process.env.ENABLE_DEV_AUTH === "true"}
               oauthMissingProvider={params.oauth_missing}
             />
@@ -104,6 +106,7 @@ export default async function HomePage({
               </Link>
             </div>
           )}
+          <Link href="/verify" className="mt-5 inline-flex text-sm font-medium text-cyan-300 hover:text-cyan-200">了解如何点亮 AI 工具 →</Link>
         </section>
 
         {/* Live Example Card Showcase */}

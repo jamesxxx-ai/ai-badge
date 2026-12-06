@@ -1,12 +1,5 @@
 import type { NextConfig } from "next";
 
-const nextConfig: NextConfig = {
-  images: {
-    remotePatterns: [
-      { protocol: "https", hostname: "**" },
-      { protocol: "http", hostname: "**" },
-    ],
-  },
-};
-
+// Avatars use browser <img> elements. Do not expose an arbitrary remote image proxy.
+const nextConfig: NextConfig = {};
 export default nextConfig;

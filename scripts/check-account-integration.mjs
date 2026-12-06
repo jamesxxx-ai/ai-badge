@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { prisma as db } from "../src/lib/db.ts";
+import { resolveLoginIdentity } from "../src/lib/login-identity.ts";
+import { loadPublicProfileByUsername } from "../src/lib/profile-loader.ts";
+const cfg = JSON.parse(await readFile(".data/mcp-test-runtime.json", "utf8"));
+assert.match(cfg.origin, /^http:\/\/127\.0\.0\.1:/);
+const api = (path, body, method = "PATCH") => fetch(cfg.origin + path, { method, headers: { cookie: cfg.cookie, origin: cfg.origin, "content-type": "application/json" }, body: body === undefined ? undefined : JSON.stringify(body) });
+try {
+  const account = { providerEnum: "GITHUB", providerAccountId: `local-fixture-${Date.now()}`, username: "mcp-integration", displayName: "Separate Identity", avatarUrl: null };
+  const newUser = await resolveLoginIdentity(account);
+  assert.notEqual(newUser.id, cfg.userId); assert.notEqual(newUser.username, "mcp-integration");
+  assert.equal((await resolveLoginIdentity(account)).id, newUser.id);
+  const reserved = await resolveLoginIdentity({ ...account, providerAccountId: `${account.providerAccountId}-reserved`, username: "admin" });
+  assert.notEqual(reserved.username, "admin"); assert.equal(reserved.role, "USER");
+  console.log("PASS provider IDs own accounts; handle collisions and reserved names cannot take over accounts");
+  assert.equal((await api("/api/me", { displayName: "Must not save", role: "ADMIN" })).status, 400);
+  assert.equal((await api("/api/me", { displayName: "Saved MCP Profile", selfProfile: { bio: "Saved safely", city: "Shanghai" } })).status, 200);
+  assert.equal((await db.user.findUniqueOrThrow({ where: { id: cfg.userId } })).displayName, "Saved MCP Profile");
+  assert.equal((await api("/api/me", undefined, "DELETE")).status, 400);
+  console.log("PASS valid profile writes persist; invalid role changes and unconfirmed account deletion fail");
+  await db.connectedAccount.upsert({ where: { userId_provider: { userId: cfg.userId, provider: "GITHUB" } }, update: {}, create: { userId: cfg.userId, provider: "GITHUB", providerAccountId: `local-login-${Date.now()}`, encryptedAccessToken: "local-fixture-not-used" } });
+  assert.equal((await api("/api/me/accounts?provider=GITHUB", undefined, "DELETE")).status, 409);
+  console.log("PASS the last login account cannot be unbound");
+  const publicProfile = await loadPublicProfileByUsername("mcp-integration");
+  assert.equal(publicProfile.toolsWall.lights.length, 0);
+  assert.equal(publicProfile.activity.scoreBreakdown.toolsScore, 0);
+  assert.equal(publicProfile.activity.heatmap.weeks.flat().reduce((sum, day) => sum + day.toolVerifyCount, 0), 0);
+  const owner = await loadPublicProfileByUsername("mcp-integration", { includeHiddenForOwner: true });
+  assert.equal(owner.toolsWall.lights.length, 1); assert.ok(owner.activity.scoreBreakdown.toolsScore > 0);
+  assert.equal((await api("/api/me", { visibility: { showActivityScore: false, showHeatmap: false } })).status, 200);
+  const hidden = await loadPublicProfileByUsername("mcp-integration");
+  assert.equal(hidden.activity.scoreBreakdown.totalScore, 0); assert.equal(hidden.activity.scoreBreakdown.details.toolsFormula, "");
+  console.log("PASS private tools and hidden activity details are omitted from public profile serialization");
+} finally { await db.$disconnect(); }

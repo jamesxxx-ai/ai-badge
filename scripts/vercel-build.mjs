@@ -24,8 +24,11 @@ async function main() {
     !dbUrl.includes("localhost");
 
   if (isRemotePostgres && process.env.PUBLIC_PREVIEW !== "true") {
-    console.log("[Vercel Build] Detected cloud PostgreSQL DATABASE_URL -> syncing schema & seeding default tools...");
-    await run("npx", ["prisma", "db", "push", "--skip-generate"]);
+    if (!process.env.APP_SECRET || process.env.APP_SECRET.length < 32 || !process.env.TOKEN_ENCRYPTION_KEY || process.env.TOKEN_ENCRYPTION_KEY.length < 32) {
+      throw new Error("Configure APP_SECRET and TOKEN_ENCRYPTION_KEY before enabling the production database.");
+    }
+    console.log("[Vercel Build] Applying versioned database migrations and tool catalog...");
+    await run("npx", ["prisma", "migrate", "deploy"]);
     await run("npx", ["tsx", "prisma/seed.ts"]);
   } else {
     console.log("[Vercel Build] No remote DATABASE_URL detected -> skipping schema push during build.");

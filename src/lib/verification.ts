@@ -1,24 +1,23 @@
 import crypto from "crypto";
-import { checkRateLimit } from "./rate-limit";
+import type { RateLimitOptions, RateLimitResult } from "./rate-limit";
 import { sha256Hex } from "./crypto";
-import { formatDateUtc } from "./activity";
 
 export const VERIFICATION_CODE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const CODE_CHARSET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // Unambiguous alphanumeric (no 0/O/1/I)
 
 export function generateRandomCodeString(): string {
-  const bytes = crypto.randomBytes(8);
+
   let part1 = "";
   let part2 = "";
   for (let i = 0; i < 4; i++) {
-    part1 += CODE_CHARSET[bytes[i]! % CODE_CHARSET.length];
-    part2 += CODE_CHARSET[bytes[i + 4]! % CODE_CHARSET.length];
+    part1 += CODE_CHARSET[crypto.randomInt(CODE_CHARSET.length)];
+    part2 += CODE_CHARSET[crypto.randomInt(CODE_CHARSET.length)];
   }
   return `${part1}-${part2}`;
 }
 
 export function normalizeCodeInput(raw: string): string {
-  const clean = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const clean = raw.trim().toUpperCase().replace(/[\s-]/g, "");
   if (clean.length === 8) {
     return `${clean.slice(0, 4)}-${clean.slice(4)}`;
   }
@@ -33,7 +32,7 @@ export function doesClientMatchTool(
   const normalizedClient = clientName.trim().toLowerCase();
   return expectedPatterns.some((pattern) => {
     const p = pattern.trim().toLowerCase();
-    return p.length > 0 && normalizedClient.includes(p);
+    return p.length > 0 && normalizedClient === p;
   });
 }
 
@@ -58,6 +57,8 @@ export interface StoredVerificationCode {
 }
 
 export interface VerificationStore {
+  rateLimit(options: RateLimitOptions): Promise<RateLimitResult>;
+  recordRejectedClient(codeId: string, clientName: string | null, clientVersion: string | null): Promise<void>;
   findToolByIdOrSlug(idOrSlug: string): Promise<StoredToolInfo | null>;
   createCode(data: {
     code: string;
@@ -84,6 +85,7 @@ export interface VerificationStore {
 
 export class VerificationError extends Error {
   code:
+    | "CLIENT_MISMATCH"
     | "RATE_LIMITED"
     | "TOOL_NOT_FOUND"
     | "TOOL_MCP_UNSUPPORTED"
@@ -114,7 +116,7 @@ export async function issueToolVerificationCode(
   }
 ) {
   const now = params.now ?? new Date();
-  const rl = checkRateLimit({
+  const rl = await store.rateLimit({
     key: `gen-code:${params.userId}`,
     limit: 10,
     windowMs: 60_000,
@@ -158,6 +160,7 @@ export async function issueToolVerificationCode(
   const mcpUrl = `${baseUrl}/api/mcp`;
 
   return {
+    id: created.id,
     code: created.code,
     expiresAt: created.expiresAt.toISOString(),
     ttlSeconds: 600,
@@ -189,7 +192,7 @@ export async function verifyToolCodeViaMcp(
   const now = params.now ?? new Date();
   const ipKey = params.ip ? sha256Hex(params.ip).slice(0, 16) : "anon";
 
-  const rl = checkRateLimit({
+  const rl = await store.rateLimit({
     key: `verify-mcp:${ipKey}`,
     limit: 15,
     windowMs: 60_000,
@@ -204,7 +207,7 @@ export async function verifyToolCodeViaMcp(
   }
 
   const normalizedCode = normalizeCodeInput(params.rawCode);
-  if (!normalizedCode || normalizedCode.length < 6) {
+  if (!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/.test(normalizedCode)) {
     throw new VerificationError("INVALID_CODE", "验证码格式无效，请检查后重试", 400);
   }
 
@@ -229,13 +232,18 @@ export async function verifyToolCodeViaMcp(
     );
   }
 
-  const clientName = params.clientName?.trim() || null;
-  const clientVersion = params.clientVersion?.trim() || null;
+  if (!record.tool.supportsMcp) throw new VerificationError("TOOL_MCP_UNSUPPORTED", "该工具已暂停验证，请重新选择。", 400);
+  const clientName = params.clientName?.trim().slice(0, 128) || null;
+  const clientVersion = params.clientVersion?.trim().slice(0, 64) || null;
   const matched = doesClientMatchTool(
     clientName,
     record.tool.expectedClientPatterns
   );
-  const needsReview = !matched;
+  if (!matched) {
+    await store.recordRejectedClient(record.id, clientName, clientVersion);
+    throw new VerificationError("CLIENT_MISMATCH", `当前客户端「${clientName ?? "未知"}」与所选工具「${record.tool.name}」不匹配。验证码仍有效，请使用对应工具重新连接；未点亮徽章。`, 409);
+  }
+  const needsReview = false;
 
   const consumeRes = await store.consumeCodeAndLightTool({
     codeId: record.id,
@@ -246,7 +254,7 @@ export async function verifyToolCodeViaMcp(
     clientName,
     clientVersion,
     protocolVersion: params.protocolVersion ?? null,
-    userAgent: params.userAgent ?? null,
+    userAgent: params.userAgent?.slice(0, 255) ?? null,
     ipHash: params.ip ? sha256Hex(params.ip) : null,
     matchedExpectedClient: matched,
     needsReview,
@@ -274,8 +282,7 @@ export async function verifyToolCodeViaMcp(
     },
     matchedExpectedClient: matched,
     needsReview,
-    message: matched
-      ? `🎉 验证成功！已为用户 @${record.user.username} 点亮「${record.tool.name}」（MCP 半验证）。`
-      : `✅ 已为用户 @${record.user.username} 点亮「${record.tool.name}」（MCP 半验证）。注：检测到当前客户端标识 (${clientName ?? "未知"}) 与所选工具不一致，已自动记录为「待复核」。`,
+    evidence: "MCP_CLIENT_REPORTED" as const,
+    message: `验证成功：已为 @${record.user.username} 点亮「${record.tool.name}」MCP 连接徽章。记录了客户端上报的名称、版本和验证时间；不代表官方身份或付费订阅认证。`,
   };
 }

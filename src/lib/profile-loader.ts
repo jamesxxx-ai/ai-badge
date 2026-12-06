@@ -29,8 +29,9 @@ export async function loadPublicProfileByUsername(
   username: string,
   options: { includeHiddenForOwner?: boolean } = {}
 ): Promise<PublicProfile | null> {
+  if (username === "alexchen") return createDemoProfile();
   if (isPublicPreview()) {
-    return username === "alexchen" ? createDemoProfile() : null;
+    return null;
   }
   return loadDatabaseProfile(username, options);
 }
@@ -52,6 +53,7 @@ async function loadDatabaseProfile(
       dailyActivities: {
         orderBy: { date: "asc" },
       },
+      verificationCodes: { where: { usedAt: { gte: new Date(Date.now() - 366 * 86400000) } }, select: { usedAt: true, toolId: true } },
       selfProfile: true,
       visibilitySetting: true,
     },
@@ -85,15 +87,15 @@ async function loadDatabaseProfile(
 
   const bypass = Boolean(options.includeHiddenForOwner);
 
-  const dailyTotals: Record<string, number> = {};
-  for (const r of user.dailyActivities) {
-    dailyTotals[r.date] = r.githubCount + r.toolVerifyCount + r.hfPublishCount;
-  }
-
-  const { currentStreak, activeDays30d } = computeStreakAnd30d(
-    dailyTotals,
-    formatDateUtc(new Date())
+  const ghAccount = user.connectedAccounts.find((a) => a.provider === "GITHUB");
+  const hfAccount = user.connectedAccounts.find(
+    (a) => a.provider === "HUGGINGFACE"
   );
+
+  const showGithubSection =
+    bypass || (vis.showGithub && (ghAccount ? ghAccount.isPublic : true));
+  const showHfSection =
+    bypass || (vis.showHuggingFace && (hfAccount ? hfAccount.isPublic : true));
 
   const visibleToolLights = user.toolLights.filter((tl) => {
     if (!tl.tool.isActive) return false;
@@ -103,21 +105,37 @@ async function loadDatabaseProfile(
     return true;
   });
 
-  const verifiedOrSemiToolsCount = user.toolLights.filter(
+  const verifiedOrSemiToolsCount = visibleToolLights.filter(
     (t) => t.tier === "SEMI_VERIFIED" || t.tier === "FULL_VERIFIED"
   ).length;
-  const selfReportedToolsCount = user.toolLights.filter(
+  const selfReportedToolsCount = visibleToolLights.filter(
     (t) => t.tier === "SELF_REPORTED"
   ).length;
 
-  const gh = user.githubSnapshot;
-  const hf = user.huggingFaceSnapshot;
+  const gh = showGithubSection ? user.githubSnapshot : null;
+  const hf = showHfSection ? user.huggingFaceSnapshot : null;
 
+  const visibleToolIds = new Set(visibleToolLights.map(t => t.toolId));
+  const publicToolCounts: Record<string, number> = {};
+  for (const code of user.verificationCodes) {
+    if (code.usedAt && visibleToolIds.has(code.toolId)) {
+      const date = formatDateUtc(code.usedAt);
+      publicToolCounts[date] = (publicToolCounts[date] || 0) + 1;
+    }
+  }
+  const publicDaily = user.dailyActivities.map(r => ({
+    date: r.date,
+    githubCount: showGithubSection ? r.githubCount : 0,
+    hfPublishCount: showHfSection ? r.hfPublishCount : 0,
+    toolVerifyCount: bypass ? r.toolVerifyCount : publicToolCounts[r.date] || 0,
+  }));
+  const dailyTotals = Object.fromEntries(publicDaily.map(r => [r.date, r.githubCount + r.hfPublishCount + r.toolVerifyCount]));
+  const { currentStreak, activeDays30d } = computeStreakAnd30d(dailyTotals, formatDateUtc(new Date()));
   const scoreBreakdown = calculateActivityScore({
     verifiedOrSemiToolsCount,
     selfReportedToolsCount,
     aiReposCount: gh?.aiReposCount ?? 0,
-    publishedMcpCount: gh?.publishedMcpCount ?? 0,
+    publishedMcpCount: bypass || vis.showMcpServices ? gh?.publishedMcpCount ?? 0 : 0,
     totalGithubStars: gh?.totalStars ?? 0,
     mergedExternalPrCount: gh?.mergedExternalPrCount ?? 0,
     hfModelsCount: hf?.modelsCount ?? 0,
@@ -133,25 +151,8 @@ async function loadDatabaseProfile(
     currentStreak,
   });
 
-  const heatmap = buildHeatmapGrid(
-    user.dailyActivities.map((d) => ({
-      date: d.date,
-      githubCount: d.githubCount,
-      toolVerifyCount: d.toolVerifyCount,
-      hfPublishCount: d.hfPublishCount,
-    })),
-    formatDateUtc(new Date())
-  );
-
-  const ghAccount = user.connectedAccounts.find((a) => a.provider === "GITHUB");
-  const hfAccount = user.connectedAccounts.find(
-    (a) => a.provider === "HUGGINGFACE"
-  );
-
-  const showGithubSection =
-    bypass || (vis.showGithub && (ghAccount ? ghAccount.isPublic : true));
-  const showHfSection =
-    bypass || (vis.showHuggingFace && (hfAccount ? hfAccount.isPublic : true));
+  const heatmap = buildHeatmapGrid(bypass || vis.showHeatmap ? publicDaily : [], formatDateUtc(new Date()));
+  const publicScore = bypass || vis.showActivityScore ? scoreBreakdown : { totalScore: 0, toolsScore: 0, githubScore: 0, hfScore: 0, consistencyScore: 0, formulaSummary: "", details: { toolsFormula: "", githubFormula: "", hfFormula: "", consistencyFormula: "" } };
 
   const socialAccounts = user.connectedAccounts
     .filter((a) => ["X", "YOUTUBE", "LINKEDIN"].includes(a.provider))
@@ -201,15 +202,15 @@ async function loadDatabaseProfile(
         bypass || vis.showAwards
           ? ((self?.hackathonAwardsJson ?? []) as unknown as HackathonAwardItem[])
           : [],
-      linkedinProfileUrl: self?.linkedinProfileUrl ?? null,
+      linkedinProfileUrl: bypass || vis.showSocials ? self?.linkedinProfileUrl ?? null : null,
       updatedAt: self?.updatedAt.toISOString() ?? null,
     },
     activity: {
       visibleScore: bypass || vis.showActivityScore,
       visibleHeatmap: bypass || vis.showHeatmap,
-      scoreBreakdown,
-      currentStreak,
-      activeDays30d,
+      scoreBreakdown: publicScore,
+      currentStreak: bypass || vis.showHeatmap ? currentStreak : 0,
+      activeDays30d: bypass || vis.showHeatmap ? activeDays30d : 0,
       heatmap,
     },
     toolsWall: {

@@ -11,8 +11,7 @@ export async function GET(req: NextRequest) {
 
   if (
     process.env.NODE_ENV === "production" &&
-    expectedSecret &&
-    authHeader !== `Bearer ${expectedSecret}`
+    (!expectedSecret || authHeader !== `Bearer ${expectedSecret}`)
   ) {
     return NextResponse.json({ error: "Unauthorized cron trigger" }, { status: 401 });
   }

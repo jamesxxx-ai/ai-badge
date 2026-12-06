@@ -7,10 +7,14 @@ import { Terminal, ArrowRight, AlertCircle } from "lucide-react";
 
 export function LoginActionPanel({
   xConfigured,
+  githubConfigured,
+  oauthError,
   enableDevAuth,
   oauthMissingProvider,
 }: {
   xConfigured: boolean;
+  githubConfigured: boolean;
+  oauthError?: string;
   enableDevAuth: boolean;
   oauthMissingProvider?: string | null;
 }) {
@@ -45,6 +49,7 @@ export function LoginActionPanel({
 
   return (
     <div id="login" className="mx-auto mt-7 max-w-xl space-y-4">
+      {oauthError && <p role="alert" className="rounded-xl bg-amber-500/10 p-3 text-xs leading-6 text-amber-200">登录未完成或会话已过期，请重新登录。若刚才取消了授权，可以再次尝试。</p>}
       {oauthMissingProvider && (
         <div className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-left text-xs text-amber-200">
           <AlertCircle className="h-4 w-4 shrink-0" />
@@ -64,7 +69,9 @@ export function LoginActionPanel({
           看看完整示例
         </Link>
       </div>
-      {!xConfigured && <p className="text-xs leading-6 text-slate-400">公开体验版 · 无需登录<br />可以试填名片与查看示例；真实账号绑定和 MCP 验证尚未开放。</p>}
+      {!xConfigured && !githubConfigured && !enableDevAuth && <p className="text-xs leading-6 text-slate-400">公开体验版 · 无需登录<br />可以试填名片与查看示例；真实账号绑定和 MCP 验证尚未开放。</p>}
+      {githubConfigured && <div className="flex justify-center"><a href="/api/auth/oauth/github/start" className="rounded-xl bg-white px-6 py-3 text-sm font-bold text-slate-950 hover:bg-slate-200">用 GitHub 登录并点亮工具 →</a></div>}
+      {githubConfigured && <p className="text-xs text-slate-400">仅访问公开资料，不申请私有仓库或邮箱权限。</p>}
       {xConfigured && <div className="flex justify-center">
         <a
           href="/api/auth/oauth/x/start"

@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
@@ -9,11 +10,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = (await req.json()) as {
-    action: "self_light" | "unlight" | "toggle_public";
-    toolId: string;
-    isPublic?: boolean;
-  };
+  const parsed = z.discriminatedUnion("action", [
+    z.object({ action: z.literal("self_light"), toolId: z.string().min(1).max(100) }).strict(),
+    z.object({ action: z.literal("unlight"), toolId: z.string().min(1).max(100) }).strict(),
+    z.object({ action: z.literal("toggle_public"), toolId: z.string().min(1).max(100), isPublic: z.boolean() }).strict(),
+  ]).safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid tool action" }, { status: 400 });
+  const body = parsed.data;
 
   const tool = await prisma.aiTool.findUnique({ where: { id: body.toolId } });
   if (!tool) {
@@ -41,10 +44,12 @@ export async function POST(req: NextRequest) {
   }
 
   if (body.action === "unlight") {
-    await prisma.toolLightRecord.deleteMany({
-      where: { userId: user.id, toolId: tool.id },
+    await prisma.$transaction(async tx => {
+      await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+      await tx.verificationCode.updateMany({ where: { userId: user.id, toolId: tool.id, usedAt: null }, data: { expiresAt: new Date() } });
+      await tx.toolLightRecord.deleteMany({ where: { userId: user.id, toolId: tool.id } });
+      await recomputeUserActivityInDb(user.id, tx);
     });
-    await recomputeUserActivityInDb(user.id);
     return NextResponse.json({ ok: true });
   }
 

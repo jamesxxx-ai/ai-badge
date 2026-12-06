@@ -17,7 +17,7 @@ function loadEnvIfNeeded() {
       `APP_SECRET="${secret}"`,
       `TOKEN_ENCRYPTION_KEY="${encKey}"`,
       'ENABLE_DEV_AUTH="true"',
-      'ADMIN_USERNAMES="alexchen,admin"',
+      'ADMIN_USER_IDS=""',
       'CRON_SECRET="local-dev-cron-secret"',
       "",
     ].join("\n");
@@ -69,7 +69,7 @@ async function main() {
   console.log("[AI Badge] Syncing PostgreSQL schema with Prisma...");
   await runCmd("npx", ["prisma", "db", "push", "--skip-generate"], { DATABASE_URL: pushUrl });
 
-  console.log("[AI Badge] Seeding default AI tools, identification rules, and showcase profile...");
+  console.log("[AI Badge] Seeding default AI tools and identification rules...");
   await runCmd("npx", ["tsx", "prisma/seed.ts"], { DATABASE_URL: runtimeDbUrl });
 
   const port = process.env.PORT || "3000";

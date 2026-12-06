@@ -30,7 +30,7 @@ export async function createUserSession(
   cookieStore.set(SESSION_COOKIE_NAME, rawToken, {
     httpOnly: true,
     sameSite: "lax",
-    secure: isHttps,
+    secure: process.env.NODE_ENV === "production" || isHttps,
     path: "/",
     expires: expiresAt,
   });
@@ -72,11 +72,11 @@ export async function getCurrentUser(): Promise<User | null> {
 export function isAdminUser(user: User | null): boolean {
   if (!user) return false;
   if (user.role === "ADMIN") return true;
-  const adminList = (process.env.ADMIN_USERNAMES || "alexchen,admin")
+  const adminList = (process.env.ADMIN_USER_IDS || "")
     .split(",")
-    .map((s) => s.trim().toLowerCase())
+    .map((s) => s.trim())
     .filter(Boolean);
-  return adminList.includes(user.username.toLowerCase());
+  return adminList.includes(user.id);
 }
 
 export async function ensureUserDefaults(userId: string) {

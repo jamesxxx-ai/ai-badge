@@ -5,7 +5,8 @@ import { syncGithubForUser } from "@/lib/providers/github";
 import { syncHuggingFaceForUser } from "@/lib/providers/huggingface";
 import { refreshAllUserPlatforms } from "@/lib/providers/oauth";
 import { recomputeUserActivityInDb } from "@/lib/verification-prisma";
-import type { AccountProvider } from "@prisma/client";
+import { z } from "zod";
+const providerSchema = z.enum(["X", "GITHUB", "HUGGINGFACE", "YOUTUBE", "LINKEDIN"]);
 
 export async function PATCH(req: NextRequest) {
   const user = await getCurrentUser();
@@ -13,10 +14,9 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const body = (await req.json()) as {
-    provider: AccountProvider;
-    isPublic: boolean;
-  };
+  const parsed = z.object({ provider: providerSchema, isPublic: z.boolean() }).strict().safeParse(await req.json().catch(() => null));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid account settings" }, { status: 400 });
+  const body = parsed.data;
 
   await prisma.connectedAccount.updateMany({
     where: { userId: user.id, provider: body.provider },
@@ -32,12 +32,15 @@ export async function DELETE(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const provider = req.nextUrl.searchParams.get("provider") as AccountProvider | null;
-  if (!provider) {
-    return NextResponse.json({ error: "Missing provider" }, { status: 400 });
-  }
-
-  await prisma.$transaction(async (tx) => {
+  const parsed = providerSchema.safeParse(req.nextUrl.searchParams.get("provider"));
+  if (!parsed.success) return NextResponse.json({ error: "Invalid provider" }, { status: 400 });
+  const provider = parsed.data;
+  const removed = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
+    if (["X", "GITHUB"].includes(provider)) {
+      const alternatives = await tx.connectedAccount.count({ where: { userId: user.id, provider: { in: ["X", "GITHUB"], not: provider }, encryptedAccessToken: { not: null } } });
+      if (alternatives === 0) return false;
+    }
     await tx.connectedAccount.deleteMany({
       where: { userId: user.id, provider },
     });
@@ -47,9 +50,11 @@ export async function DELETE(req: NextRequest) {
     if (provider === "HUGGINGFACE") {
       await tx.huggingFaceSnapshot.deleteMany({ where: { userId: user.id } });
     }
+    await recomputeUserActivityInDb(user.id, tx);
+    return true;
   });
+  if (!removed) return NextResponse.json({ error: "请先绑定另一个登录账号，再解绑当前账号。" }, { status: 409 });
 
-  await recomputeUserActivityInDb(user.id);
   return NextResponse.json({ ok: true });
 }
 
@@ -69,7 +74,7 @@ export async function POST(req: NextRequest) {
 
   try {
     if (body.action === "sync_github_public") {
-      if (process.env.ENABLE_DEV_AUTH !== "true" && process.env.NODE_ENV === "production") {
+      if (process.env.NODE_ENV === "production" || process.env.ENABLE_DEV_AUTH !== "true") {
         return NextResponse.json(
           { error: "生产环境请通过 GitHub OAuth 连接" },
           { status: 403 }
@@ -104,7 +109,7 @@ export async function POST(req: NextRequest) {
     }
 
     if (body.action === "sync_hf_public") {
-      if (process.env.ENABLE_DEV_AUTH !== "true" && process.env.NODE_ENV === "production") {
+      if (process.env.NODE_ENV === "production" || process.env.ENABLE_DEV_AUTH !== "true") {
         return NextResponse.json(
           { error: "生产环境请通过 Hugging Face OAuth 连接" },
           { status: 403 }
