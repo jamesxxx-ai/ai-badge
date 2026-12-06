@@ -31,10 +31,26 @@ export function createDemoProfile(): PublicProfile {
       id: "demo-visibility", userId: "public-demo", updatedAt: new Date(timestamp), fieldOverrides: null,
       showToolsWall: true, showSelfReportedTools: true, showGithub: true, showHuggingFace: true,
       showMcpServices: true, showHeatmap: true, showActivityScore: true, showBio: true,
-      showCity: true, showSpecialties: true, showProducts: true, showAwards: true,
+      showCity: true, showSpecialties: true, showProducts: true, showCreations: true, showAwards: true,
       showSocials: true, showCurrentStatus: true, allowAgentRead: false, showOnLeaderboard: false,
     },
     selfReported: {
+      creations: [
+        {
+          id: "b4c09561-a722-423f-9469-113f454ccfd1", kind: "SKILL", title: "Research Brief · 研究简报（示例）",
+          description: "把一个研究问题拆成可核查的来源、核心发现与待确认事项，整理成简报。",
+          agents: ["支持 Agent Skills 的 Agent"], url: "", isPublic: true,
+          content: "# 研究简报\n\n1. 确认研究主题、时间范围和目标读者。\n2. 查阅一手来源，记录链接与发布日期。\n3. 区分事实、推断和未知，不编造引用。\n4. 输出核心结论、证据表、分歧与下一步。\n\n这是用于界面展示的示例 Skill。",
+          instructions: "下载 SKILL.md，按目标 Agent 的技能导入方式放入对应目录。此示例仅包含文字步骤，不含脚本或附件。",
+        },
+        {
+          id: "b4c09561-a722-423f-9469-113f454ccfd2", kind: "GROK_TEMPLATE", title: "话题信号筛选（示例）",
+          description: "从你提供的帖子和链接中筛选有证据的新信息，区分事实、观点与重复转述。",
+          agents: ["Grok"], url: "", isPublic: true,
+          content: "请分析以下主题和材料：\n主题：[填写主题]\n时间范围：[填写日期]\n材料：[粘贴帖子或链接]\n\n请按表格输出：新信息、原始来源、证据强弱、待核实的问题。不要把转述次数当作真实性证据；无法访问的材料请明确标记。最后给出最值得继续调查的三个问题。",
+          instructions: "复制模板到 Grok，替换方括号中的内容，并补充你的材料。",
+        },
+      ],
       bio: "把好奇心写进代码，用 AI 把想法变成产品。这里是一张由合成数据组成的示例名片。",
       city: "上海", specialties: ["AI Agents", "独立开发", "MCP", "开源"], currentStatus: "OPEN_TO_GIGS",
       productLinks: [{ name: "Agent Notebook（示例）", url: "https://github.com/topics/ai-agents", description: "记录每一次 AI 探索" }],

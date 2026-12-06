@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { ToolIcon } from "@/components/ToolIcon";
+import { AiCreationsEditor } from "@/components/AiCreationsEditor";
+import type { AiCreation } from "@/lib/ai-creations";
 import {
   Sparkles,
   Check,
@@ -234,6 +236,7 @@ export default function DashboardPage() {
 
   const profile = data.profile as {
     user: { username: string; displayName: string };
+    selfReported: { creations: AiCreation[] };
     toolsWall: {
       catalog: Array<{
         id: string;
@@ -459,6 +462,13 @@ export default function DashboardPage() {
           </div>
         </section>
 
+        <AiCreationsEditor
+          key={profile.user.username}
+          initialItems={profile.selfReported.creations || []}
+          username={profile.user.username}
+          sectionVisible={visibility.showCreations !== false}
+        />
+
         {/* Modules B, C, D: Connected Platforms */}
         <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-5">
           <div>
@@ -623,7 +633,7 @@ export default function DashboardPage() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold text-white">
-                模块 F：个人自述信息与模块公开开关
+                个人资料与公开设置
               </h2>
               <p className="text-xs text-slate-400">
                 本区域填写的所有内容在公开主页均明确标注为「自述」
@@ -634,7 +644,7 @@ export default function DashboardPage() {
               disabled={saving}
               className="rounded-xl bg-emerald-500 px-5 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50 transition"
             >
-              {saving ? "保存中..." : "保存全部更改"}
+              {saving ? "保存中..." : "保存个人资料"}
             </button>
           </div>
 
@@ -876,6 +886,7 @@ export default function DashboardPage() {
                 ["showBio", "显示个人简介"],
                 ["showCity", "显示所在城市"],
                 ["showProducts", "显示独立产品链接"],
+                ["showCreations", "显示我的 AI 作品"],
                 ["showAwards", "显示黑客松奖项"],
               ].map(([key, label]) => (
                 <label

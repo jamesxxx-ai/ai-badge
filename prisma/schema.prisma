@@ -274,6 +274,7 @@ model SelfProfile {
   city                String?
   specialties         String[]
   productLinksJson    Json       @default("[]")
+  creationsJson       Json       @default("[]")
   hackathonAwardsJson Json       @default("[]")
   currentStatus       WorkStatus @default(HIDDEN)
   linkedinProfileUrl  String?
@@ -296,6 +297,7 @@ model VisibilitySetting {
   showCity              Boolean  @default(true)
   showSpecialties       Boolean  @default(true)
   showProducts          Boolean  @default(true)
+  showCreations         Boolean  @default(true)
   showAwards            Boolean  @default(true)
   showSocials           Boolean  @default(true)
   showCurrentStatus     Boolean  @default(true)
