@@ -10,6 +10,10 @@
 
 ## 先打开这些入口
 
+- [Here 首页预览](https://ai-badge-git-codex-here-brand-preview-jamesxs-projects.vercel.app/) / [个人主页预览](https://ai-badge-git-codex-here-brand-preview-jamesxs-projects.vercel.app/u/alexchen)
+- [草稿 PR #11](https://github.com/jamesxxx-ai/ai-badge/pull/11)，页面代码基线 `846ebfc`；后续仅文档/截图更新见 PR。
+- 预览受 Vercel 访问保护，需有权限的账号登录。工程师没有权限时，可先看 [桌面截图](previews/here-home-desktop.jpg) / [手机截图](previews/here-home-mobile.jpg)，再按下文在本地运行；公开代码不依赖 Vercel 登录。
+
 - [正式站，当前仍是上一版](https://ai-badge.vercel.app/)
 - [完整合成示例名片](https://ai-badge.vercel.app/u/alexchen)：人物、服务、作品、验证记录均为合成数据，不接受真实委托。
 - [Here 改版源码](https://github.com/jamesxxx-ai/ai-badge/tree/codex/here-brand-preview)：以该分支为本轮交接基线；用 `git rev-parse HEAD` 记录接手版本。
@@ -146,5 +150,6 @@ node scripts/check-first-call.mjs https://ai-badge.vercel.app
 - 首页及四个文档页：服务端 HTML、单一 H1、canonical、站点验证标记、Markdown 协商、sitemap 和文档索引检查通过。
 - 隔离环境真实 MCP 客户端：握手、工具定义、公开档案、工具清单、正文读取、缺失资源错误和 Skill SHA-256 检查通过。
 - 本地服务/搜索联调通过：显式 opt-in、服务投影、CSRF、JSON-LD、隐藏与删除索引、分数隐私、跨协议用量去重及第 31 次搜索返回 429。
+- Vercel 预览构建 Ready；已检查线上首页/个人页、手机断行、品牌、内容顺序。截图为合成数据预览。
 - 新首页 OG 已生成并目视检查。本轮没有生产发布、真实手机 Safari/微信、真实 OAuth 或第三方 Ora 复测。
 - 本地联调第一次在 Next 启动阶段停滞超时；移开生成缓存后重启恢复，并重新执行检查。没有把该超时计为接口通过。
