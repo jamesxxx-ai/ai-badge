@@ -296,7 +296,7 @@ export default function DashboardPage() {
         <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
           <div>
             <h1 className="text-xl font-bold text-white">
-              管理我的 AI Badge 展示墙
+              编辑我的 Here 主页
             </h1>
             <p className="mt-0.5 text-xs text-slate-400">
               公开主页地址：

@@ -3,7 +3,8 @@
 import React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Award, Settings, Shield, LogOut, Sparkles, ExternalLink } from "lucide-react";
+import { Settings, Shield, LogOut, ExternalLink } from "lucide-react";
+import { BrandWordmark } from "./BrandWordmark";
 
 export function Navbar({
   currentUser,
@@ -26,25 +27,20 @@ export function Navbar({
         <div className="flex items-center gap-6">
           <Link
             href="/"
-            className="flex items-center gap-2 font-bold tracking-tight text-white"
+            aria-label="Here 首页"
+            className="flex shrink-0 items-center py-2"
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-emerald-400 to-cyan-500 text-slate-950 shadow-sm">
-              <Award className="h-4 w-4 stroke-[2.5]" />
-            </span>
-            <span>AI Badge</span>
-            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300 border border-emerald-500/30">
-              MVP
-            </span>
+            <BrandWordmark />
           </Link>
 
           <nav className="hidden items-center gap-4 text-xs font-medium text-slate-400 sm:flex">
             <Link href="/u/alexchen" className="hover:text-white transition">
-              示例卡片
+              主页示例
             </Link>
             <Link href="/privacy" className="hover:text-white transition">
               隐私与安全说明
             </Link>
-            <Link href="/docs" className="hover:text-white transition">Agent / API</Link>
+            <Link href="/docs" className="hover:text-white transition">Agent 接入</Link>
             {isAdmin && (
               <Link
                 href="/admin"
@@ -88,8 +84,7 @@ export function Navbar({
               href="/#login"
               className="inline-flex items-center gap-1.5 rounded-lg bg-white px-3.5 py-1.5 font-semibold text-slate-950 hover:bg-slate-200 transition"
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>创建我的展示墙</span>
+              <span>创建我的主页</span>
             </Link>
           )}
         </div>

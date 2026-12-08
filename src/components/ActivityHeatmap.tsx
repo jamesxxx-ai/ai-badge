@@ -54,7 +54,7 @@ export function ActivityHeatmapSection({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         {visibleScore && (
           <div className="flex items-center gap-4">
-            <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/40 bg-gradient-to-br from-emerald-500/20 to-cyan-500/10 shadow-lg shadow-emerald-950/50">
+            <div className="relative flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/40 bg-emerald-500/10">
               <span className="text-2xl font-bold tracking-tight text-emerald-300">
                 {scoreBreakdown.totalScore}
               </span>

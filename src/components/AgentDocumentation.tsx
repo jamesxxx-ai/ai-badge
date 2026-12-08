@@ -12,10 +12,10 @@ export const documentationLinks = [
 export function AgentDocumentation({ markdown, rawPath, base, path, description }: {
   markdown: string; rawPath: string; base: string; path: string; description: string;
 }) {
-  const title = markdown.match(/^# (.+)$/m)?.[1] || "AI Badge documentation";
+  const title = markdown.match(/^# (.+)$/m)?.[1] || "Here documentation";
   return <><Navbar /><main className="mx-auto max-w-4xl px-5 py-10">
     <nav aria-label="文档导航" className="mb-6 flex flex-wrap gap-4 text-sm text-cyan-300">
-      <Link href="/">AI Badge 首页</Link>
+      <Link href="/">Here 首页</Link>
       {documentationLinks.map(([href, label]) => <Link key={href} href={href} aria-current={path === href ? "page" : undefined} className="underline">{label}</Link>)}
     </nav>
     <p className="mb-5 text-slate-300">{description}</p>
@@ -25,8 +25,8 @@ export function AgentDocumentation({ markdown, rawPath, base, path, description 
     </nav>
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
       "@context": "https://schema.org", "@type": "TechArticle", headline: title, description,
-      url: base + path, inLanguage: "en", isPartOf: { "@type": "WebSite", name: "AI Badge", url: base },
-      about: { "@type": "SoftwareApplication", name: "AI Badge", url: base },
+      url: base + path, inLanguage: "en", isPartOf: { "@type": "WebSite", name: "Here", url: base },
+      about: { "@type": "SoftwareApplication", name: "Here", url: base },
     }).replace(/</g, "\\u003c") }} />
     <article lang="en" className="agent-document"><Markdown remarkPlugins={[remarkGfm]}>{markdown}</Markdown></article>
   </main></>;

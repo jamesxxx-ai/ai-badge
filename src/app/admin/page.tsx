@@ -204,7 +204,7 @@ export default function AdminPage() {
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
         <div className="flex items-center gap-2.5">
           <Shield className="h-6 w-6 text-amber-400" />
-          <h1 className="text-2xl font-bold text-white">AI Badge 运营管理后台</h1>
+          <h1 className="text-2xl font-bold text-white">Here 运营管理后台</h1>
         </div>
 
         {/* Overview Metrics */}

@@ -54,38 +54,20 @@ export function LoginActionPanel({
         <div className="flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-left text-xs text-amber-200">
           <AlertCircle className="h-4 w-4 shrink-0" />
           <span>
-            当前环境尚未在 <code>.env</code> 中配置{" "}
-            <strong className="uppercase">{oauthMissingProvider}</strong>{" "}
-            开发者密钥（详见 README 配置步骤）。本地体验可直接使用下方开发快捷登录！
+            当前暂时无法使用 <strong className="uppercase">{oauthMissingProvider}</strong> 登录，请选择其他登录方式或先查看示例。
           </span>
         </div>
       )}
 
       <div className="flex flex-col items-center justify-center gap-3 sm:flex-row">
-        <Link href="/try" className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-400 px-6 py-3 text-sm font-bold text-slate-950 transition hover:bg-emerald-300 sm:w-auto">
-          体验我的 AI 名片 <ArrowRight className="h-4 w-4" />
-        </Link>
-        <Link href="/u/alexchen" className="inline-flex w-full items-center justify-center rounded-xl border border-slate-700 px-6 py-3 text-sm font-medium text-white transition hover:border-slate-400 sm:w-auto">
-          看看完整示例
-        </Link>
+        {githubConfigured ? <a href="/api/auth/oauth/github/start" className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-slate-950 hover:bg-emerald-100 sm:w-auto">用 GitHub 创建主页<ArrowRight className="h-4 w-4" /></a>
+          : xConfigured ? <a href="/api/auth/oauth/x/start" className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-white px-6 py-3 text-sm font-semibold text-slate-950 hover:bg-emerald-100 sm:w-auto">用 X 创建主页 →</a>
+          : <Link href="/try" className="inline-flex min-h-12 w-full items-center justify-center gap-3 rounded-lg bg-white px-6 py-3 text-sm font-semibold text-slate-950 hover:bg-emerald-100 sm:w-auto">试着创建主页<ArrowRight className="h-4 w-4" /></Link>}
+        <Link href="/u/alexchen" className="inline-flex min-h-12 w-full items-center justify-center rounded-lg border border-slate-700 px-6 py-3 text-sm font-medium text-white hover:border-slate-400 sm:w-auto">看看完整示例</Link>
       </div>
-      {!xConfigured && !githubConfigured && !enableDevAuth && <p className="text-xs leading-6 text-slate-400">公开体验版 · 无需登录<br />可以试填名片与查看示例；真实账号绑定和 MCP 验证尚未开放。</p>}
-      {githubConfigured && <div className="flex justify-center"><a href="/api/auth/oauth/github/start" className="rounded-xl bg-white px-6 py-3 text-sm font-bold text-slate-950 hover:bg-slate-200">用 GitHub 登录，生成我的 Agent 名片 →</a></div>}
-      {githubConfigured && <p className="text-xs text-slate-400">仅访问公开资料，不申请私有仓库或邮箱权限。</p>}
-      {xConfigured && <div className="flex justify-center">
-        <a
-          href="/api/auth/oauth/x/start"
-          className="inline-flex w-full items-center justify-center gap-2.5 rounded-xl bg-white px-6 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-white/10 hover:bg-slate-200 transition sm:w-auto"
-        >
-          <span className="text-base font-black leading-none">𝕏</span>
-          <span>用 X 登录并认领主页</span>
-          {!xConfigured && (
-            <span className="rounded bg-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">
-              需配密钥
-            </span>
-          )}
-        </a>
-      </div>}
+      {!xConfigured && !githubConfigured && !enableDevAuth && <p className="text-xs leading-6 text-slate-400">当前为合成数据预览，可试填主页；内容不会保存。<br />这个环境不开放真实账号绑定与 MCP 验证。</p>}
+      {githubConfigured && <p className="text-xs leading-6 text-slate-400">仅访问 GitHub 公开资料，不申请私有仓库或邮箱权限。</p>}
+      {(githubConfigured || xConfigured) && <div className="flex flex-wrap justify-center gap-5 text-xs text-slate-400"><Link href="/try" className="py-2 underline underline-offset-4 hover:text-white">先试填，不登录</Link>{githubConfigured && xConfigured && <a href="/api/auth/oauth/x/start" className="py-2 underline underline-offset-4 hover:text-white">使用 X 登录</a>}</div>}
 
       {enableDevAuth && (
         <form

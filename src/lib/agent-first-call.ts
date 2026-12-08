@@ -18,7 +18,7 @@ export function firstCallExamples(base: string) {
 export function firstCallDocs(base: string) {
   const e = firstCallExamples(base);
   const request = { jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_tool_content", arguments: { username: "alexchen", toolId: e.content.tool.id } } };
-  return `# First call: read a Skill from AI Badge
+  return `# First call: read a Skill from Here
 
 Public read tools need NO login, API key, verification code or browser cookie. Start with list_profile_tools, then get_tool_content. Never call verify during this read walkthrough: verify is a separate write operation for an explicitly requested owner connection badge.
 

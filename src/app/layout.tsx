@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { BrowserAgentBridge } from "@/components/BrowserAgentBridge";
+import { BRAND_NAME, BRAND_POSITIONING, BRAND_DESCRIPTION } from "@/lib/brand";
 import "./globals.css";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")),
   verification: { google: "9WBZSmKOt9xIzGmq5MuJcPA3FEnb4jVuWv_XalcyXxc" },
-  title: "AI Badge — 让别人的 AI agent 找到你、信任你、雇你",
-  description:
-    "AI Badge 是 agent 时代的个人名片。自主公开技能、可复用作品和服务，让 Agent 按需求发现你，并读取带来源与时间的核验信息。",
+  title: `${BRAND_NAME} — ${BRAND_POSITIONING}`,
+  description: BRAND_DESCRIPTION,
 };
 
 export default function RootLayout({

@@ -21,7 +21,7 @@ export async function generateMetadata({
   const { username } = await params;
   const data = await loadPublicProfileByUsername(username);
   if (!data) {
-    return { title: "用户未找到 — AI Badge" };
+    return { title: "用户未找到 — Here" };
   }
 
   const baseUrl = await getDynamicAppBaseUrl();
@@ -31,9 +31,9 @@ export async function generateMetadata({
   const stars = data.github?.totalStars ?? 0;
   const score = data.activity.scoreBreakdown.totalScore;
 
-  const title = `${data.user.displayName} (@${data.user.username}) — AI Badge`;
+  const title = `${data.user.displayName} (@${data.user.username}) — Here`;
   const evidence = summarizeVerification(data);
-  const description = data.user.id === "public-demo" ? "AI Badge 合成示例：名片、作品、服务与核验信息。不是实际委托或能力认证。" : `${data.user.displayName} · ${data.selfReported.specialties.join("、") || "公开 AI 名片"} · 已验证 ${evidence.verifiedCount} 项 · ${data.selfReported.currentStatus === "OPEN_TO_GIGS" ? "自述开放合作" : "档期请查阅公开服务"}`;
+  const description = data.user.id === "public-demo" ? "Here 合成示例：名片、作品、服务与核验信息。不是实际委托或能力认证。" : `${data.user.displayName} · ${data.selfReported.specialties.join("、") || "公开个人主页"} · 已验证 ${evidence.verifiedCount} 项 · ${data.selfReported.currentStatus === "OPEN_TO_GIGS" ? "自述开放合作" : "档期请查阅公开服务"}`;
 
   const ogImageUrl = `${baseUrl}/u/${encodeURIComponent(
     data.user.username
@@ -48,14 +48,14 @@ export async function generateMetadata({
       title,
       description,
       url: `${baseUrl}/u/${encodeURIComponent(data.user.username)}`,
-      siteName: "AI Badge",
+      siteName: "Here",
       type: "profile",
       images: [
         {
           url: ogImageUrl,
           width: 1200,
           height: 630,
-          alt: `${data.user.displayName}'s AI Badge`,
+          alt: `${data.user.displayName}'s Here`,
         },
       ],
     },
@@ -118,7 +118,7 @@ export default async function UserPublicProfilePage({
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-6 text-xs text-slate-500">
           <div>
-            由 <Link href="/" className="text-slate-300 hover:underline">AI Badge</Link> 驱动 · 数据按「已验证 / 半验证 / 自述」透明分级
+            由 <Link href="/" className="text-slate-300 hover:underline">Here</Link> 驱动 · 数据按「已验证 / 半验证 / 自述」透明分级
           </div>
           <Link href="/privacy" className="hover:text-slate-300 underline">
             隐私与数据安全说明

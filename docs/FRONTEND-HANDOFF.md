@@ -1,12 +1,18 @@
-# AI Badge 前端交接
+# Here 前端交接
 
-更新日期：2026-12-08。范围：公开个人名片页视觉改版。品牌仍为 AI Badge；新名称和域名由项目负责人另行提供。
+更新日期：2026-12-08。用户已确定品牌为 **Here**，定位为 **Agent 时代的个人主页**，传播文案为 **让人了解你，让 Agent 读懂你。**
+
+本轮是待审阅的品牌与前端改版，**未合并 main，未发布正式站**。接手 `codex/here-brand-preview` 分支；它基于已发布的 `0336de8`。不要误把正式站的 AI Badge 版本当成 Here 改版结果。品牌名已由用户选择，商标和新域名可用性尚未完成核查。
+
+## 可直接转发的任务说明
+
+请基于 `codex/here-brand-preview` 继续优化 Here：一个供人浏览、也供 Agent 读取的个人主页产品。品牌、首页结构和活跃记录靠前的顺序已确定。优先改善字体、留白、移动端、组件维护性，以及首页、个人主页和编辑台的视觉一致性。保留 Agent 数据接口、公开权限和来源标注。交付功能分支 PR、可打开的预览、桌面与手机截图、测试结果；由负责人确认后发布。纯前端开发使用合成数据，不需要生产密钥。
 
 ## 先打开这些入口
 
-- [正式站](https://ai-badge.vercel.app/)
+- [正式站，当前仍是上一版](https://ai-badge.vercel.app/)
 - [完整合成示例名片](https://ai-badge.vercel.app/u/alexchen)：人物、服务、作品、验证记录均为合成数据，不接受真实委托。
-- [代码仓库](https://github.com/jamesxxx-ai/ai-badge)：以 `main` 为交接基线；用 `git rev-parse HEAD` 记录接手版本。
+- [Here 改版源码](https://github.com/jamesxxx-ai/ai-badge/tree/codex/here-brand-preview)：以该分支为本轮交接基线；用 `git rev-parse HEAD` 记录接手版本。
 - [Agent 接入文档](https://ai-badge.vercel.app/docs) / [首次调用](https://ai-badge.vercel.app/docs/first-call)
 - [示例 Markdown](https://ai-badge.vercel.app/u/alexchen/agent.md) / [工具清单 JSON](https://ai-badge.vercel.app/api/v1/u/alexchen/agent.json)
 
@@ -14,7 +20,15 @@
 
 ## 已确定的产品和设计方向
 
-名片既给人看，也供 Agent 读取：公开技能、可复用工具、服务报价及有来源的验证信息。保留深色背景与绿色强调色。
+核心是“我的个人主页”：我是谁、正在做什么、创造了什么、如何合作。Agent 可读取是主页的基础能力。验证记录作为信息依据，不把产品定义为认证平台、徽章工具、作品商城或自动雇佣市场。
+
+品牌规范：
+
+- 名字始终写 `Here`；字标中的绿色句点是视觉符号，不属于名字或 URL。
+- 使用 `src/lib/brand.ts` 中的定位与文案；共用 `BrandWordmark`，不重新加入奖章、机器人、MVP 标签或大面积发光渐变。
+- 深色底 `#090d16`、近白正文、薄荷绿 `#6ee7b7`。绿色重点用于句点、活跃热力图与强调；用留白、字体和细分隔线区分层级。
+- 首页 H1：“你的个人主页，为 Agent 时代而生。”；主要 CTA：“创建我的主页”；辅助 CTA：“探索示例”。不再以“找到你、信任你、雇你”为首页主叙事。
+- 人物页面让个人姓名成为视觉主角；平台品牌保持克制。所有示例始终标注合成数据。
 
 主要参考 Contra 的人物信息层级、作品展示、服务描述与报价布局；辅以 Base44 的简洁合作信息区。参考结构，不复制它们的品牌素材。
 
@@ -24,7 +38,11 @@
 
 负责人已确认的顺序：**个人简介与读取/分享入口 → 合作信息摘要 → 导航 → 活跃记录 → Agent 工具 → 服务与报价 → 验证与贡献**。活跃记录是内容区第一项；关闭相关可见性开关时整项不显示。导航、滚动定位和实际 DOM 顺序须一致。
 
-本轮只更新 `/u/[username]` 公开页。首页、`/try` 和 Dashboard 保留原有布局，暂不要求全站视觉重做。现有分享图也不是新名片页面的截图。
+本轮已实现：新字标、H 句点 favicon、重构首页与合成主页预览、登录 CTA 层级、个人主页文案、站内品牌文字与 metadata、首页独立 OG 图、个人/分数分享图品牌、Markdown 与 Agent 文档显示名称。首页不再嵌入整张旧展示墙。
+
+个人页维持已确认布局；活跃卡片去掉装饰渐变。`/try` 与 Dashboard 仅同步文案和共用导航，编辑布局没有重做。没有新增封面上传、主题选择、拖拽排序等功能，也没有修改评分或验证逻辑。
+
+兼容性：仓库名、域名、OAuth 回调、数据库、Cookie、API 路径、`ai-badge` / `aibadge://` 协议标识、MCP Registry 命名空间和版本保持不变。技术配置中仍可能出现旧名称；文档注明 Here 原名 AI Badge。域名迁移和目录重新发布另行处理。
 
 ## 本地启动：前端开发不需要生产环境
 
@@ -33,12 +51,13 @@
 ```bash
 git clone https://github.com/jamesxxx-ai/ai-badge.git
 cd ai-badge
+git switch codex/here-brand-preview
 npm ci
 npx prisma generate
 PUBLIC_PREVIEW=true NEXT_PUBLIC_APP_URL=http://localhost:3000 npm run dev:next
 ```
 
-打开 `http://localhost:3000/u/alexchen`。这种模式只用合成数据；登录、保存、MCP POST 等能力有意禁用，不能用它判定完整后端是否正常。无需复制 `.env.example`。
+打开 `http://localhost:3000/` 和 `http://localhost:3000/u/alexchen`。这种模式只用合成数据；登录、保存、MCP POST 等能力有意禁用，不能用它判定完整后端是否正常。无需复制 `.env.example`。本地链接依赖开发进程持续运行；需要跨电脑交接时使用 PR 的 Vercel 预览。
 
 需要编辑/隐私/完整 MCP 联调时，先停掉普通 Next 开发进程，再启动隔离测试环境：
 
@@ -61,12 +80,16 @@ node scripts/check-people-services.mjs
 
 | 文件 | 职责 / 修改注意 |
 | --- | --- |
+| `src/lib/brand.ts`、`src/components/BrandWordmark.tsx` | 品牌定位、描述和共用字标；改文案时统一入口 |
+| `src/app/page.tsx` | Here 首页、合成主页预览、四个内容方向、Agent 说明和登录区 |
+| `src/components/Navbar.tsx`、`LoginActionPanel.tsx` | 共用导航、登录/预览 CTA；配置了 GitHub 时优先展示真实登录 |
+| `src/app/icon.svg`、`src/app/opengraph-image.tsx` | favicon 与首页独立分享图；后者采用英文文案避免新增字体依赖 |
 | `src/app/u/[username]/page.tsx` | 服务端加载公开档案、metadata、JSON-LD、页壳；保留 noindex 与公开字段过滤 |
 | `src/components/ProfilePortfolio.tsx` | 新公开名片布局、内容顺序、导航与滚动高亮、合作摘要、复制与 Agent 入口 |
 | `src/components/ActivityHeatmap.tsx` | 导出 `ActivityHeatmapSection`；分数、公式和热力图的现有交互 |
 | `src/components/AiCreationsSection.tsx` | 工具卡片、输入输出、正文展开、复制与下载；`layout="portfolio"` 为新样式 |
 | `src/components/ServicesSection.tsx` | 服务、币种金额、交付周期、档期与联系入口；保留旧 `card` 布局 |
-| `src/components/ProfileShowcaseCard.tsx` | 旧卡片及验证/贡献区；新页通过 `evidenceOnly` 复用证据展示；首页和 `/try` 仍使用完整旧卡片 |
+| `src/components/ProfileShowcaseCard.tsx` | 旧卡片及验证/贡献区；新页通过 `evidenceOnly` 复用证据展示；`/try` 仍使用完整旧卡片 |
 | `src/components/ProvenanceBadge.tsx` | 来源与可信度标签，不能以装饰徽章代替 |
 | `src/lib/profile-loader.ts` | 公开字段和隐私开关过滤；客户端拿到的是 `PublicProfile` |
 | `src/lib/agent-projection.ts`、`agent-reader.ts`、`agent-manifest.ts` | Agent 字段投影、共用读取链路、工具正文和哈希 |
@@ -92,7 +115,7 @@ node scripts/check-people-services.mjs
 
 ## 提交与验收
 
-从最新 `main` 建功能分支，开 PR，给出桌面及手机截图、改动范围和验证结果。当前 Vercel 与 GitHub main 关联，合并会触发正式部署；工程师先交预览 PR，由负责人确认发布。
+在本轮改版合并前，从 `codex/here-brand-preview` 建自己的工作分支；合并后从最新 `main` 开始。开 PR，给出桌面及手机截图、改动范围和验证结果。当前 Vercel 与 GitHub main 关联，合并会触发正式部署；工程师先交预览 PR，由负责人确认发布。
 
 最低自动化检查：
 
@@ -112,4 +135,16 @@ node scripts/check-first-call.mjs https://ai-badge.vercel.app
 
 并检查 HTML 的内容顺序、示例服务、Markdown/JSON 与 MCP 返回。不要把本地单测、Ora 评分或“页面打开正常”单独当作完整产品验收。
 
+品牌回归还需要检查首页 `/opengraph-image`、个人 OG、浏览器标题、分享文案、`/index.md`、`/llms.txt` 与 `/docs`。运行 `node scripts/check-searchable-docs.mjs http://127.0.0.1:3124` 验证单一 H1、canonical、文档链接和 Markdown 协商。
+
 交付物：PR、预览链接、前后截图、测试结果与未覆盖事项。本文件随实现更新，避免交接说明和实际代码脱节。
+
+## 本轮验收记录（2026-12-08）
+
+- 90 项现有单测通过；生产构建通过，最终预览构建状态以 PR 检查为准。
+- 桌面与 390px 手机浏览器检查：Here 字标、首页/个人页无整页横向溢出、创建入口、活跃区定位与高亮。
+- 首页及四个文档页：服务端 HTML、单一 H1、canonical、站点验证标记、Markdown 协商、sitemap 和文档索引检查通过。
+- 隔离环境真实 MCP 客户端：握手、工具定义、公开档案、工具清单、正文读取、缺失资源错误和 Skill SHA-256 检查通过。
+- 本地服务/搜索联调通过：显式 opt-in、服务投影、CSRF、JSON-LD、隐藏与删除索引、分数隐私、跨协议用量去重及第 31 次搜索返回 429。
+- 新首页 OG 已生成并目视检查。本轮没有生产发布、真实手机 Safari/微信、真实 OAuth 或第三方 Ora 复测。
+- 本地联调第一次在 Next 启动阶段停滞超时；移开生成缓存后重启恢复，并重新执行检查。没有把该超时计为接口通过。

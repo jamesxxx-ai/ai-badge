@@ -33,7 +33,7 @@ export default async function PrivacyPage() {
 
           <p className="text-sm leading-relaxed text-slate-300">
             {isPublicPreview() && <strong className="mb-4 block rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-amber-200">当前为公开体验版：示例为合成数据，试填内容只在当前页面内存中展示，刷新后重置，不提交到服务器。未开放登录、账号绑定、MCP 验证或个人资料存储。托管平台可能保留常规访问日志。以下为完整功能模式的数据说明。</strong>}
-            AI Badge 的核心设计原则是<strong>最小权限采集、零对话隐私侵入、可撤销后续公开访问</strong>。以下完整列出本系统收集的每一项数据及其用途：
+            Here 的核心设计原则是<strong>最小权限采集、零对话隐私侵入、可撤销后续公开访问</strong>。以下完整列出本系统收集的每一项数据及其用途：
           </p>
 
           <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-sm text-emerald-200">
