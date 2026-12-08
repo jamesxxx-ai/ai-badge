@@ -27,7 +27,7 @@ export function BadgePlayground({ initial }: { initial: PublicProfile }) {
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
       <Link href="/" className="inline-flex items-center gap-2 text-xs text-slate-400 hover:text-white"><ArrowLeft size={14} />返回首页</Link>
       <div className="mb-8 mt-6 flex flex-wrap items-end justify-between gap-5">
-        <div><p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">YOUR AI STORY</p><h1 className="mt-3 text-3xl font-bold text-white sm:text-4xl">试着做一张，你的 AI 名片。</h1><p className="mt-3 max-w-xl text-sm leading-7 text-slate-400">修改介绍、选择工具，实时看看展示效果。试填仅在当前页面生效，刷新后重置。</p></div>
+        <div><p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-400">MAKE YOURSELF AT HOME</p><h1 className="mt-3 text-3xl font-bold text-white sm:text-4xl">试着创建，你的个人主页。</h1><p className="mt-3 max-w-xl text-sm leading-7 text-slate-400">修改介绍、选择工具，实时看看展示效果。试填仅在当前页面生效，刷新后重置。</p></div>
         <button onClick={share} className="inline-flex items-center gap-2 rounded-xl bg-emerald-400 px-4 py-3 text-sm font-bold text-slate-950 hover:bg-emerald-300"><Share2 size={16} />分享给朋友</button>
       </div>
       {message && <p role="status" className="mb-5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3 text-sm text-emerald-200">{message}</p>}

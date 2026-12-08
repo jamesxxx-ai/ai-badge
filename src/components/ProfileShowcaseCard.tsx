@@ -74,7 +74,7 @@ export function ProfileShowcaseCard({
     (t) => t.tier !== "SELF_REPORTED"
   ).length;
 
-  const shareText = isDemo ? "来试试 AI Badge：把你的 AI 探索，变成一张名片。此链接展示合成示例数据。" : `来看看我的 AI Badge 个人展示墙 ⚡\n已通过 MCP 点亮 ${verifiedToolsCount} 款 AI 工具${
+  const shareText = isDemo ? "来试试 Here：Agent 时代的个人主页。此链接展示合成示例数据。" : `来看看我的 Here 个人主页 ⚡\n已通过 MCP 点亮 ${verifiedToolsCount} 款 AI 工具${
     data.github ? ` · GitHub ${data.github.totalStars} ⭐` : ""
   } · AI 活跃度 ${data.activity.scoreBreakdown.totalScore}/100`;
 

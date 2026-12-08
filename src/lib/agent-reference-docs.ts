@@ -6,7 +6,7 @@ const json = (value: unknown) => `~~~json\n${JSON.stringify(value, null, 2)}\n~~
 export function apiReferenceDocs(base: string) {
   const e = firstCallExamples(base);
   const api = agentOpenApi(base);
-  return `# AI Badge REST API documentation
+  return `# Here REST API documentation
 
 Read public AI profiles and reusable Agent Skills through anonymous HTTP GET requests. No login, API key, browser cookie or MCP session is required. Authors must enable Agent reading; private or hidden resources return 404.
 
@@ -33,7 +33,7 @@ HTTP 200, application/json. At most 20 tools; an empty tools array is valid and 
 
 ${json(e.collection)}
 
-INLINE entries provide text and a SHA-256 hash. FILE, PACKAGE and MCP_ENDPOINT entries reference author-hosted resources. AI Badge does not fetch or execute those external resources for you.
+INLINE entries provide text and a SHA-256 hash. FILE, PACKAGE and MCP_ENDPOINT entries reference author-hosted resources. Here does not fetch or execute those external resources for you.
 
 ## Errors, rate limits and privacy
 
@@ -59,9 +59,9 @@ v1 payload schemaVersion is 1.0. Tolerate additive fields. Breaking changes use 
 
 export function mcpReferenceDocs(base: string) {
   const e = firstCallExamples(base);
-  return `# AI Badge MCP Server documentation
+  return `# Here MCP Server documentation
 
-AI Badge exposes public AI profiles and reusable Agent Skills through Streamable HTTP. Three tools read public content without login or API keys. The separate verify tool writes an owner's connection badge and is never required for reading.
+Here exposes public AI profiles and reusable Agent Skills through Streamable HTTP. Four tools read public content without login or API keys. The separate verify tool writes an owner's connection badge and is never required for reading.
 
 ## Connect an MCP client
 

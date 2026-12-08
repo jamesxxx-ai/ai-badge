@@ -67,7 +67,7 @@ export function ProfilePortfolio({ data, appBaseUrl }: { data: PublicProfile; ap
             <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
               <img src={data.user.avatarUrl || `https://api.dicebear.com/9.x/glass/svg?seed=${username}`} alt={data.user.displayName} className="h-20 w-20 shrink-0 rounded-2xl border border-slate-700 bg-slate-800 object-cover" />
               <div className="min-w-0">
-                <p className="font-mono text-xs text-slate-400">@{data.user.username}</p>
+                <p className="font-mono text-xs text-slate-400">here / {data.user.username}</p>
                 <h1 id="profile-name" className="mt-2 break-words text-3xl font-semibold tracking-tight text-white sm:text-4xl">{data.user.displayName}</h1>
               </div>
             </div>
@@ -83,8 +83,8 @@ export function ProfilePortfolio({ data, appBaseUrl }: { data: PublicProfile; ap
             </div>
           </div>
 
-          <aside aria-label="名片读取与分享" className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5">
-            <p className="text-sm font-semibold text-white">{data.visibility.allowAgentRead ? "把这张名片交给 Agent" : "分享这张名片"}</p>
+          <aside aria-label="主页读取与分享" className="rounded-xl border border-slate-800 bg-[#101720] p-5">
+            <p className="text-sm font-semibold text-white">{data.visibility.allowAgentRead ? "让 Agent 读懂我" : "分享这个主页"}</p>
             <p className="mt-2 text-xs leading-6 text-slate-400">{data.visibility.allowAgentRead ? "读取公开资料、服务与工具正文。" : "作者尚未开放 Agent 读取。"}</p>
             {data.visibility.allowAgentRead && <>
               <a href={agentPath} className="mt-4 flex min-h-11 items-center justify-between rounded-lg bg-emerald-400 px-4 py-3 text-sm font-semibold text-slate-950 hover:bg-emerald-300">让 Agent 读取 <ArrowUpRight className="h-4 w-4" /></a>
@@ -92,8 +92,8 @@ export function ProfilePortfolio({ data, appBaseUrl }: { data: PublicProfile; ap
               <div className="mt-3 flex flex-wrap justify-center gap-4 text-xs text-slate-400"><a href={manifestUrl} className="py-1 hover:text-cyan-300">工具 JSON</a><a href="/docs/mcp" className="py-1 hover:text-cyan-300">MCP 接入</a></div>
             </>}
             <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-slate-800 pt-3 text-xs text-slate-400">
-              <button type="button" onClick={() => copy("profile")} className="inline-flex min-h-9 items-center gap-1.5 hover:text-white"><Share2 className="h-3.5 w-3.5" />{copied === "profile" ? "已复制名片" : "复制名片"}</button>
-              <a href={`https://x.com/intent/tweet?text=${encodeURIComponent(isDemo ? "AI Badge 合成示例名片" : `${data.user.displayName} 的 AI Badge 个人名片`)}&url=${encodeURIComponent(profileUrl)}`} target="_blank" rel="noopener noreferrer" className="py-2 hover:text-white">分享到 X ↗</a>
+              <button type="button" onClick={() => copy("profile")} className="inline-flex min-h-9 items-center gap-1.5 hover:text-white"><Share2 className="h-3.5 w-3.5" />{copied === "profile" ? "已复制主页" : "复制主页"}</button>
+              <a href={`https://x.com/intent/tweet?text=${encodeURIComponent(isDemo ? "Here 合成示例主页" : `${data.user.displayName} 的 Here 个人主页`)}&url=${encodeURIComponent(profileUrl)}`} target="_blank" rel="noopener noreferrer" className="py-2 hover:text-white">分享到 X ↗</a>
               <a href={`/u/${username}/opengraph-image`} target="_blank" rel="noopener noreferrer" className="py-1 hover:text-white">分享图 ↗</a>
             </div>
             <span className="sr-only" role="status">{copied ? "链接已复制" : ""}</span>
@@ -109,7 +109,7 @@ export function ProfilePortfolio({ data, appBaseUrl }: { data: PublicProfile; ap
         </div>}
       </section>
 
-      <nav aria-label="名片内容导航" className="sticky top-14 z-30 mb-8 mt-8 flex gap-6 overflow-x-auto border-b border-slate-800 bg-slate-950/95 backdrop-blur sm:gap-8">
+      <nav aria-label="主页内容导航" className="sticky top-14 z-30 mb-8 mt-8 flex gap-6 overflow-x-auto border-b border-slate-800 bg-slate-950/95 backdrop-blur sm:gap-8">
         {nav.map(item => <a key={item.id} href={`#${item.id}`} onClick={() => setActive(item.id)} aria-current={active === item.id ? "location" : undefined} className={`flex min-h-14 shrink-0 items-center gap-2 border-b-2 px-1 text-sm transition-colors ${active === item.id ? "border-emerald-400 text-white" : "border-transparent text-slate-400 hover:text-white"}`}>{item.label}{"count" in item && <span className="text-xs text-slate-500">{item.count}</span>}</a>)}
       </nav>
 

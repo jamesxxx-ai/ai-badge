@@ -1,6 +1,6 @@
-export function peopleDocs(base:string){return `# AI Badge：按需求找人、服务与核验
+export function peopleDocs(base:string){return `# Here：按需求找人、服务与核验
 
-AI Badge 是 agent 时代的个人名片。只搜索主动开启「可被发现」且允许 Agent 读取的用户。空结果正常，不代表平台推荐或担保。
+Here 是 Agent 时代的个人主页。只搜索主动开启「可被发现」且允许 Agent 读取的用户。空结果正常，不代表平台推荐或担保。
 
 ## 首次搜索 / Find people
 

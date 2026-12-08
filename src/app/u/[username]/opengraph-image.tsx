@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og";
 import { loadPublicProfileByUsername } from "@/lib/profile-loader";
 
 export const runtime = "nodejs";
-export const alt = "AI Badge Profile Share Card";
+export const alt = "Here Profile Share Card";
 export const size = {
   width: 1200,
   height: 630,
@@ -42,7 +42,7 @@ export default async function OpenGraphImage({
             fontWeight: 700,
           }}
         >
-          AI Badge - Profile Not Found
+          Here - Profile Not Found
         </div>
       ),
       size
@@ -354,15 +354,15 @@ export default async function OpenGraphImage({
                 style={{
                   width: "16px",
                   height: "16px",
-                  borderRadius: "4px",
-                  background: "linear-gradient(135deg, #34d399, #22d3ee)",
+                  borderRadius: "50%",
+                  background: "#6ee7b7",
                   display: "flex",
                 }}
               />
-              <span>AI Badge</span>
+              <span>Here</span>
             </div>
             <span style={{ fontSize: "15px", color: "#64748b" }}>
-              {data.user.id === "public-demo" ? "SYNTHETIC DEMO · NOT VERIFIED" : "Verified AI Practitioner Wall"}
+              {data.user.id === "public-demo" ? "SYNTHETIC DEMO · NOT VERIFIED" : "Your homepage for the agent era"}
             </span>
           </div>
         </div>

@@ -1,5 +1,7 @@
 # Vercel 正式站与公开体验模式
 
+品牌改版：**Here — Agent 时代的个人主页**。品牌发布见 [PR #11](https://github.com/jamesxxx-ai/ai-badge/pull/11)，合并后以 main 为交接基线；仓库与接口地址暂时沿用 AI Badge。交接状态及品牌规范见下方文档。
+
 前端继续开发请先看 [个人名片页交接说明](docs/FRONTEND-HANDOFF.md)：设计方向、源码入口、本地启动及 Agent/隐私回归要求。
 
 正式站：[ai-badge.vercel.app](https://ai-badge.vercel.app)。2026-12-06 已接入独立 Prisma Postgres 和 GitHub 公开资料登录，完成生产 OAuth 与 Codex CLI 公网 MCP 点亮验收。朋友可从首页登录，在 [`/verify`](https://ai-badge.vercel.app/verify) 生成验证码，验证后分享自己的 `/u/用户名` 名片。接入地址为 `https://ai-badge.vercel.app/api/mcp`。
