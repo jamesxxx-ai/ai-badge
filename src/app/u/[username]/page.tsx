@@ -6,7 +6,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
-import { ProfileShowcaseCard } from "@/components/ProfileShowcaseCard";
+import { ProfilePortfolio } from "@/components/ProfilePortfolio";
 import { getCurrentUser, isAdminUser } from "@/lib/auth";
 import { loadPublicProfileByUsername } from "@/lib/profile-loader";
 import { getDynamicAppBaseUrl } from "@/lib/request-origin";
@@ -101,7 +101,7 @@ export default async function UserPublicProfilePage({
       />
 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(profileJsonLd(data, appBaseUrl)).replace(/</g, "\\u003c") }} />
-      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
         {isOwner && (
           <div className="mb-4 flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200">
             <span>👋 这是你的公开展示主页视角（已自动过滤你设为隐藏的模块）。</span>
@@ -114,7 +114,7 @@ export default async function UserPublicProfilePage({
           </div>
         )}
 
-        <ProfileShowcaseCard data={data} appBaseUrl={appBaseUrl} />
+        <ProfilePortfolio data={data} appBaseUrl={appBaseUrl} />
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-6 text-xs text-slate-500">
           <div>

@@ -53,11 +53,14 @@ export function ProfileShowcaseCard({
   appBaseUrl = "http://localhost:3000",
   isPreviewBanner = false,
   headingLevel = 1,
+  evidenceOnly = false,
 }: {
   data: LoadedProfile;
   appBaseUrl?: string;
   isPreviewBanner?: boolean;
   headingLevel?: 1 | 2;
+  /** Reuse public evidence without changing the homepage/playground presentation. */
+  evidenceOnly?: boolean;
 }) {
   const Heading = headingLevel === 1 ? "h1" : "h2";
   const [copied, setCopied] = useState(false);
@@ -89,6 +92,7 @@ export function ProfileShowcaseCard({
 
   return (
     <DemoProvenanceContext.Provider value={isDemo}><div className="space-y-5">
+      {!evidenceOnly && <>
       {isDemo && <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-xs leading-6 text-amber-200">
         示例名片 · 人物、贡献数字、活跃记录和验证状态均为合成数据，仅用于展示产品效果。
       </div>}
@@ -230,6 +234,7 @@ export function ProfileShowcaseCard({
         activeDays30d={data.activity.activeDays30d}
         heatmap={data.activity.heatmap}
       />
+      </>}
 
       {/* 3. AI Tool Light-up Wall */}
       {data.toolsWall.visible && (
@@ -359,7 +364,7 @@ export function ProfileShowcaseCard({
         </section>
       )}
 
-      <AiCreationsSection evidence={data.creationEvidence} items={data.selfReported.creations} isDemo={isDemo} manifestUrl={data.visibility.allowAgentRead ? `/api/v1/u/${encodeURIComponent(data.user.username)}/agent.json` : undefined} />
+      {!evidenceOnly && <AiCreationsSection evidence={data.creationEvidence} items={data.selfReported.creations} isDemo={isDemo} manifestUrl={data.visibility.allowAgentRead ? `/api/v1/u/${encodeURIComponent(data.user.username)}/agent.json` : undefined} />}
 
       {/* 4A. Highlighted Published MCP Services */}
       {data.github && data.github.publishedMcp.length > 0 && (
@@ -790,7 +795,7 @@ export function ProfileShowcaseCard({
         </section>
       )}
 
-      <ServicesSection items={data.services} isDemo={isDemo} />
+      {!evidenceOnly && <ServicesSection items={data.services} isDemo={isDemo} />}
 
       {/* 5. Verified Social Accounts */}
       {data.socials.length > 0 && (
