@@ -1,6 +1,6 @@
 # Vercel 正式站与公开体验模式
 
-品牌改版：**Here — Agent 时代的个人主页**。本轮代码在 `codex/here-brand-preview`，待审阅，尚未发布到正式站；仓库与接口地址暂时沿用 AI Badge。交接状态及品牌规范见下方文档。
+品牌改版：**Here — Agent 时代的个人主页**。品牌发布见 [PR #11](https://github.com/jamesxxx-ai/ai-badge/pull/11)，合并后以 main 为交接基线；仓库与接口地址暂时沿用 AI Badge。交接状态及品牌规范见下方文档。
 
 前端继续开发请先看 [个人名片页交接说明](docs/FRONTEND-HANDOFF.md)：设计方向、源码入口、本地启动及 Agent/隐私回归要求。
 

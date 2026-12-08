@@ -2,21 +2,21 @@
 
 更新日期：2026-12-08。用户已确定品牌为 **Here**，定位为 **Agent 时代的个人主页**，传播文案为 **让人了解你，让 Agent 读懂你。**
 
-本轮是待审阅的品牌与前端改版，**未合并 main，未发布正式站**。接手 `codex/here-brand-preview` 分支；它基于已发布的 `0336de8`。不要误把正式站的 AI Badge 版本当成 Here 改版结果。品牌名已由用户选择，商标和新域名可用性尚未完成核查。
+Here 品牌发布变更见 [PR #11](https://github.com/jamesxxx-ai/ai-badge/pull/11)，用户已授权合并与正式部署。发布后以最新 `main` 为交接基线；部署与生产复测结果见该 PR 的发布记录。原改版分支 `codex/here-brand-preview` 基于 `0336de8`。品牌名已由用户选择，商标和新域名可用性尚未完成核查。
 
 ## 可直接转发的任务说明
 
-请基于 `codex/here-brand-preview` 继续优化 Here：一个供人浏览、也供 Agent 读取的个人主页产品。品牌、首页结构和活跃记录靠前的顺序已确定。优先改善字体、留白、移动端、组件维护性，以及首页、个人主页和编辑台的视觉一致性。保留 Agent 数据接口、公开权限和来源标注。交付功能分支 PR、可打开的预览、桌面与手机截图、测试结果；由负责人确认后发布。纯前端开发使用合成数据，不需要生产密钥。
+请基于最新 `main` 继续优化 Here：一个供人浏览、也供 Agent 读取的个人主页产品。品牌、首页结构和活跃记录靠前的顺序已确定。优先改善字体、留白、移动端、组件维护性，以及首页、个人主页和编辑台的视觉一致性。保留 Agent 数据接口、公开权限和来源标注。交付功能分支 PR、可打开的预览、桌面与手机截图、测试结果；由负责人确认后发布。纯前端开发使用合成数据，不需要生产密钥。
 
 ## 先打开这些入口
 
 - [Here 首页预览](https://ai-badge-git-codex-here-brand-preview-jamesxs-projects.vercel.app/) / [个人主页预览](https://ai-badge-git-codex-here-brand-preview-jamesxs-projects.vercel.app/u/alexchen)
-- [草稿 PR #11](https://github.com/jamesxxx-ai/ai-badge/pull/11)，页面代码基线 `846ebfc`；后续仅文档/截图更新见 PR。
+- [品牌发布 PR #11](https://github.com/jamesxxx-ai/ai-badge/pull/11)，页面代码基线 `846ebfc`；后续仅文档/截图更新见 PR。
 - 预览受 Vercel 访问保护，需有权限的账号登录。工程师没有权限时，可先看 [桌面截图](previews/here-home-desktop.jpg) / [手机截图](previews/here-home-mobile.jpg)，再按下文在本地运行；公开代码不依赖 Vercel 登录。
 
-- [正式站，当前仍是上一版](https://ai-badge.vercel.app/)
+- [Here 正式站](https://ai-badge.vercel.app/)
 - [完整合成示例名片](https://ai-badge.vercel.app/u/alexchen)：人物、服务、作品、验证记录均为合成数据，不接受真实委托。
-- [Here 改版源码](https://github.com/jamesxxx-ai/ai-badge/tree/codex/here-brand-preview)：以该分支为本轮交接基线；用 `git rev-parse HEAD` 记录接手版本。
+- [Here 源码](https://github.com/jamesxxx-ai/ai-badge/tree/main)：合并发布后以最新 main 为交接基线；用 `git rev-parse HEAD` 记录接手版本。
 - [Agent 接入文档](https://ai-badge.vercel.app/docs) / [首次调用](https://ai-badge.vercel.app/docs/first-call)
 - [示例 Markdown](https://ai-badge.vercel.app/u/alexchen/agent.md) / [工具清单 JSON](https://ai-badge.vercel.app/api/v1/u/alexchen/agent.json)
 
@@ -55,7 +55,7 @@
 ```bash
 git clone https://github.com/jamesxxx-ai/ai-badge.git
 cd ai-badge
-git switch codex/here-brand-preview
+git switch main
 npm ci
 npx prisma generate
 PUBLIC_PREVIEW=true NEXT_PUBLIC_APP_URL=http://localhost:3000 npm run dev:next
@@ -119,7 +119,7 @@ node scripts/check-people-services.mjs
 
 ## 提交与验收
 
-在本轮改版合并前，从 `codex/here-brand-preview` 建自己的工作分支；合并后从最新 `main` 开始。开 PR，给出桌面及手机截图、改动范围和验证结果。当前 Vercel 与 GitHub main 关联，合并会触发正式部署；工程师先交预览 PR，由负责人确认发布。
+从最新 `main` 建自己的工作分支。开 PR，给出桌面及手机截图、改动范围和验证结果。当前 Vercel 与 GitHub main 关联，合并会触发正式部署；工程师先交预览 PR，由负责人确认发布。
 
 最低自动化检查：
 
@@ -143,7 +143,7 @@ node scripts/check-first-call.mjs https://ai-badge.vercel.app
 
 交付物：PR、预览链接、前后截图、测试结果与未覆盖事项。本文件随实现更新，避免交接说明和实际代码脱节。
 
-## 本轮验收记录（2026-12-08）
+## 发布前验收记录（2026-12-08）
 
 - 90 项现有单测通过；生产构建通过，最终预览构建状态以 PR 检查为准。
 - 桌面与 390px 手机浏览器检查：Here 字标、首页/个人页无整页横向溢出、创建入口、活跃区定位与高亮。
@@ -151,5 +151,5 @@ node scripts/check-first-call.mjs https://ai-badge.vercel.app
 - 隔离环境真实 MCP 客户端：握手、工具定义、公开档案、工具清单、正文读取、缺失资源错误和 Skill SHA-256 检查通过。
 - 本地服务/搜索联调通过：显式 opt-in、服务投影、CSRF、JSON-LD、隐藏与删除索引、分数隐私、跨协议用量去重及第 31 次搜索返回 429。
 - Vercel 预览构建 Ready；已检查线上首页/个人页、手机断行、品牌、内容顺序。截图为合成数据预览。
-- 新首页 OG 已生成并目视检查。本轮没有生产发布、真实手机 Safari/微信、真实 OAuth 或第三方 Ora 复测。
+- 新首页 OG 已生成并目视检查。以上为发布前检查，未覆盖生产发布、真实手机 Safari/微信、真实 OAuth 或第三方 Ora 复测；后续生产验收见 PR #11 的发布记录。
 - 本地联调第一次在 Next 启动阶段停滞超时；移开生成缓存后重启恢复，并重新执行检查。没有把该超时计为接口通过。
