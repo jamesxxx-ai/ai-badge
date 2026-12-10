@@ -13,7 +13,7 @@ export async function PUT(req: NextRequest) {
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const parsed = servicesSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "服务格式错误" }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid service format" }, { status: 400 });
   try {
     await prisma.$transaction(async tx => {
       await tx.$queryRaw`SELECT id FROM "User" WHERE id = ${user.id} FOR UPDATE`;
@@ -30,7 +30,7 @@ export async function PUT(req: NextRequest) {
       await tx.service.deleteMany({ where: { userId: user.id, id: { notIn: kept } } });
     });
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error && e.message === "INVALID_SERVICE_ID" ? "服务 ID 不属于当前账号" : "保存失败，请重试" }, { status: e instanceof Error && e.message === "INVALID_SERVICE_ID" ? 400 : 500 });
+    return NextResponse.json({ error: e instanceof Error && e.message === "INVALID_SERVICE_ID" ? "This service ID does not belong to your account" : "Could not save. Please try again." }, { status: e instanceof Error && e.message === "INVALID_SERVICE_ID" ? 400 : 500 });
   }
   await refreshSearchIndex(user.id);
   return NextResponse.json({ ok: true });

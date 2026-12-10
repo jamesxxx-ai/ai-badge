@@ -236,7 +236,7 @@ export async function exchangeOAuthCodeAndFetchProfile(params: {
 
       const ch = ytResp.items?.[0];
       if (!ch) {
-        throw new Error("未在该 Google 账号下找到对应的 YouTube 频道");
+        throw new Error("No YouTube channel was found for this Google account");
       }
 
       const handle = ch.snippet.customUrl || ch.id;
@@ -609,7 +609,7 @@ export async function refreshAllUserPlatforms(
       const reauth = (err instanceof OAuthRefreshError && err.code === "REAUTH_REQUIRED") || (err instanceof Error && /HTTP 401|reauthorization required/.test(err.message));
       const status = reauth ? "REAUTH_REQUIRED" : "STALE";
       // Never persist the provider's body: it may echo credentials or personal data.
-      await prisma.connectedAccount.updateMany({ where: { id: acc.id, encryptedAccessToken: expectedAccessToken, refreshLeaseId: null }, data: { lastSyncStatus: status, lastSyncError: reauth ? "授权失效，请重新授权" : "同步失败，保留上次数据" } });
+      await prisma.connectedAccount.updateMany({ where: { id: acc.id, encryptedAccessToken: expectedAccessToken, refreshLeaseId: null }, data: { lastSyncStatus: status, lastSyncError: reauth ? "Authorization expired. Please reconnect." : "Sync failed. Previous data retained." } });
       results[acc.provider] = { status };
 
     }

@@ -47,7 +47,7 @@ export async function syncHuggingFaceForUser(params: {
     existing?.hfUsername;
 
   if (!username) {
-    throw new Error("未绑定 Hugging Face 账号");
+    throw new Error("No Hugging Face account connected");
   }
 
   const headers: Record<string, string> = {

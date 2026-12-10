@@ -15,7 +15,7 @@ type VerificationStatus = { status: "pending" | "client_mismatch" | "expired" | 
 export async function createVerification(toolId: string): Promise<VerificationData> {
   const res = await fetch("/api/me/tools/verify-code", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ toolId }) });
   const data = await res.json();
-  if (!res.ok) throw new Error(data.error || "生成验证码失败，请重试。");
+  if (!res.ok) throw new Error(data.error || "Could not generate a code. Please try again.");
   return data;
 }
 
@@ -44,13 +44,13 @@ export function VerificationDialog({ initial, username, onClose, onVerified }: {
   const poll = useCallback(async (signal?: AbortSignal) => {
     try {
       const res = await fetch(`/api/me/tools/verify-code?id=${encodeURIComponent(challenge.id)}`, { cache: "no-store", signal });
-      if (!res.ok) throw new Error(res.status === 401 ? "登录已过期，请重新登录后再验证。" : "暂时无法查询结果，请检查网络后重试。");
+      if (!res.ok) throw new Error(res.status === 401 ? "Your session expired. Sign in again to verify." : "Could not check the result. Check your connection and try again.");
       const next: VerificationStatus = await res.json();
       if (signal?.aborted) return;
       setStatus(next); setError("");
       if (next.status === "verified" && !confirmed.current) { confirmed.current = true; callback.current(); }
     } catch (err) {
-      if (!signal?.aborted) setError(err instanceof Error ? err.message : "网络连接失败");
+      if (!signal?.aborted) setError(err instanceof Error ? err.message : "Connection failed");
     }
   }, [challenge.id]);
 
@@ -72,15 +72,15 @@ export function VerificationDialog({ initial, username, onClose, onVerified }: {
     try {
       const next = await createVerification(challenge.tool.id);
       confirmed.current = false; setChallenge(next); setStatus({ status: "pending" }); setCopied("");
-    } catch (err) { setError(err instanceof Error ? err.message : "生成失败，请重试"); }
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not generate. Please try again."); }
     finally { setBusy(false); }
   };
   const copy = async (label: string, text: string) => {
     try { await navigator.clipboard.writeText(text); setCopied(label); }
-    catch { setError("浏览器未允许复制，请选中内容手动复制。"); }
+    catch { setError("Clipboard access was denied. Select the content and copy it manually."); }
   };
   const copyBlock = (label: string, text: string) => <div className="rounded-xl border border-slate-700 bg-slate-950 p-3">
-    <div className="mb-2 flex items-center justify-between gap-3"><span className="text-xs text-slate-400">{label}</span><button type="button" onClick={() => copy(label, text)} className="inline-flex shrink-0 items-center gap-1 text-xs text-emerald-300">{copied === label ? <Check size={14}/> : <Copy size={14}/>} {copied === label ? "已复制" : "复制"}</button></div>
+    <div className="mb-2 flex items-center justify-between gap-3"><span className="text-xs text-slate-400">{label}</span><button type="button" onClick={() => copy(label, text)} className="inline-flex shrink-0 items-center gap-1 text-xs text-emerald-300">{copied === label ? <Check size={14}/> : <Copy size={14}/>} {copied === label ? "Copied" : "Copy"}</button></div>
     <pre className="overflow-x-auto whitespace-pre-wrap break-all font-mono text-xs leading-6 text-slate-100">{text}</pre>
   </div>;
 
@@ -95,22 +95,22 @@ export function VerificationDialog({ initial, username, onClose, onVerified }: {
         else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       }
     }}>
-      <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4"><div><p className="mb-1 text-xs font-semibold tracking-wider text-emerald-300">MCP 连接验证</p><h2 id="verify-title" className="text-lg font-bold text-white">点亮 {challenge.tool.name}</h2></div><button type="button" aria-label="关闭验证窗口" onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800"><X size={18}/></button></div>
+      <div className="flex items-start justify-between gap-3 border-b border-slate-800 pb-4"><div><p className="mb-1 text-xs font-semibold tracking-wider text-emerald-300">Verify an MCP connection</p><h2 id="verify-title" className="text-lg font-bold text-white">Connect {challenge.tool.name}</h2></div><button type="button" aria-label="Close verification dialog" onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-800"><X size={18}/></button></div>
       {status.status === "verified" ? <div className="py-7 text-center">
-        <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-emerald-400"/><h3 className="text-xl font-bold text-white">{challenge.tool.name} 已点亮</h3>
-        <p className="mt-3 break-all text-sm text-slate-300">客户端：{status.clientName} {status.clientVersion}</p>
-        <p className="mt-1 text-xs text-slate-400">验证时间：{status.usedAt ? new Date(status.usedAt).toLocaleString("zh-CN") : "刚刚"}</p>
-        <p className="mt-4 text-xs leading-6 text-slate-400">这是一次 MCP 连接记录。客户端名称由客户端上报，不代表官方身份、付费订阅或使用时长。</p>
-        <div className="mt-5 flex justify-center gap-3">{username && <Link href={`/u/${username}`} className="rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950">查看我的徽章</Link>}<button type="button" onClick={onClose} className="rounded-xl border border-slate-600 px-4 py-2 text-sm text-white">完成</button></div>
+        <CheckCircle2 className="mx-auto mb-4 h-12 w-12 text-emerald-400"/><h3 className="text-xl font-bold text-white">{challenge.tool.name} Connected</h3>
+        <p className="mt-3 break-all text-sm text-slate-300">Client:{status.clientName} {status.clientVersion}</p>
+        <p className="mt-1 text-xs text-slate-400">Verified:{status.usedAt ? new Date(status.usedAt).toLocaleString("en-US") : "Just now"}</p>
+        <p className="mt-4 text-xs leading-6 text-slate-400">This records an MCP connection. The client reports its own name; it does not certify identity, a paid subscription, or usage duration.</p>
+        <div className="mt-5 flex justify-center gap-3">{username && <Link href={`/u/${username}`} className="rounded-xl bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950">View my connections</Link>}<button type="button" onClick={onClose} className="rounded-xl border border-slate-600 px-4 py-2 text-sm text-white">Done</button></div>
       </div> : <div className="mt-4 space-y-4">
-        <div className="flex items-center justify-between gap-2 text-xs"><span className="text-slate-400">一次性验证码 · 10 分钟有效</span><span className={seconds > 60 ? "text-emerald-300" : "text-amber-300"}>{seconds > 0 ? `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}` : "有效期已结束"}</span></div>
-        {status.status === "expired" ? <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">验证码已过期或被新验证码替换，请重新生成。</div> : <>
-          <section className="space-y-2"><h3 className="text-sm font-semibold text-white">1. 在 {challenge.tool.name} 中连接服务</h3>{copyBlock("MCP 服务地址", challenge.mcpUrl)}{challenge.setupGuide.cliCommand && copyBlock("终端添加命令", challenge.setupGuide.cliCommand)}{challenge.setupGuide.configSnippet && <details className="text-xs text-slate-400"><summary className="cursor-pointer py-2">查看配置文件 {challenge.setupGuide.configPath}</summary>{copyBlock("配置片段", challenge.setupGuide.configSnippet)}</details>}{challenge.setupGuide.notes && <p className="text-xs leading-5 text-slate-400">{challenge.setupGuide.notes}</p>}</section>
-          <section className="space-y-2"><h3 className="text-sm font-semibold text-white">2. 在工具对话中发送验证指令</h3><p className="font-mono text-2xl font-bold tracking-widest text-emerald-300">{challenge.code}</p>{copyBlock("验证指令", challenge.promptInstruction)}</section>
-          <div aria-live="polite" className={`rounded-xl border p-3 text-xs leading-6 ${status.status === "client_mismatch" ? "border-amber-500/40 bg-amber-500/10 text-amber-200" : "border-slate-700 text-slate-400"}`}>{status.status === "client_mismatch" ? `收到的客户端是「${status.clientName || "未知"}」，与 ${challenge.tool.name} 不匹配，未点亮。请在正确的工具里重试，验证码仍有效。` : <span className="inline-flex items-center gap-2"><Loader2 size={14} className="shrink-0 animate-spin"/>等待工具调用，完成后会自动更新…</span>}</div>
+        <div className="flex items-center justify-between gap-2 text-xs"><span className="text-slate-400">One-time code · Valid for 10 minutes</span><span className={seconds > 60 ? "text-emerald-300" : "text-amber-300"}>{seconds > 0 ? `${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,"0")}` : "Expired"}</span></div>
+        {status.status === "expired" ? <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">This code expired or was replaced. Generate a new one.</div> : <>
+          <section className="space-y-2"><h3 className="text-sm font-semibold text-white">1. In {challenge.tool.name} , connect the server</h3>{copyBlock("MCP server URL", challenge.mcpUrl)}{challenge.setupGuide.cliCommand && copyBlock("Terminal setup command", challenge.setupGuide.cliCommand)}{challenge.setupGuide.configSnippet && <details className="text-xs text-slate-400"><summary className="cursor-pointer py-2">View configuration file {challenge.setupGuide.configPath}</summary>{copyBlock("Configuration snippet", challenge.setupGuide.configSnippet)}</details>}{challenge.setupGuide.notes && <p className="text-xs leading-5 text-slate-400">{challenge.setupGuide.notes}</p>}</section>
+          <section className="space-y-2"><h3 className="text-sm font-semibold text-white">2. Send the verification instruction to your tool</h3><p className="font-mono text-2xl font-bold tracking-widest text-emerald-300">{challenge.code}</p>{copyBlock("Verification instruction", challenge.promptInstruction)}</section>
+          <div aria-live="polite" className={`rounded-xl border p-3 text-xs leading-6 ${status.status === "client_mismatch" ? "border-amber-500/40 bg-amber-500/10 text-amber-200" : "border-slate-700 text-slate-400"}`}>{status.status === "client_mismatch" ? `The reported client is “${status.clientName || "Unknown"}”, which does not match ${challenge.tool.name} . No connection was recorded. Retry in the correct tool; your code is still valid.` : <span className="inline-flex items-center gap-2"><Loader2 size={14} className="shrink-0 animate-spin"/>Waiting for the tool call. This updates automatically…</span>}</div>
         </>}
-        <div className="flex flex-wrap gap-3"><button type="button" disabled={busy} onClick={renew} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 px-3 py-2 text-xs text-white disabled:opacity-50"><RefreshCw size={13} className={busy ? "animate-spin" : ""}/>{busy ? "生成中…" : "重新生成验证码"}</button><button type="button" onClick={() => void poll()} className="text-xs text-slate-300 underline">检查结果</button></div>
-        <p className="text-[11px] leading-5 text-slate-500">仅提交验证码；记录客户端名称、版本、验证时间及防滥用元数据，不请求读取对话或文件。请只在你要验证的工具中使用验证码。</p>
+        <div className="flex flex-wrap gap-3"><button type="button" disabled={busy} onClick={renew} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-600 px-3 py-2 text-xs text-white disabled:opacity-50"><RefreshCw size={13} className={busy ? "animate-spin" : ""}/>{busy ? "Generating…" : "Generate a new code"}</button><button type="button" onClick={() => void poll()} className="text-xs text-slate-300 underline">Check result</button></div>
+        <p className="text-[11px] leading-5 text-slate-500">Only the code is submitted. We record client name, version, verification time, and anti-abuse metadata; we do not request conversations or files. Use the code only in the tool you want to verify.</p>
       </div>}
       {error && <p role="alert" className="mt-3 rounded-lg bg-red-500/10 p-3 text-xs leading-5 text-red-300">{error}</p>}
     </div>

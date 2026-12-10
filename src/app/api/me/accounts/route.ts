@@ -55,7 +55,7 @@ export async function DELETE(req: NextRequest) {
     await recomputeUserActivityInDb(user.id, tx);
     return true;
   });
-  if (!removed) return NextResponse.json({ error: "请先绑定另一个登录账号，再解绑当前账号。" }, { status: 409 });
+  if (!removed) return NextResponse.json({ error: "Connect another sign-in account before disconnecting this one." }, { status: 409 });
 
   await refreshSearchIndex(user.id);
   return NextResponse.json({ ok: true });
@@ -79,13 +79,13 @@ export async function POST(req: NextRequest) {
     if (body.action === "sync_github_public") {
       if (process.env.NODE_ENV === "production" || process.env.ENABLE_DEV_AUTH !== "true") {
         return NextResponse.json(
-          { error: "生产环境请通过 GitHub OAuth 连接" },
+          { error: "Use GitHub OAuth to connect in production" },
           { status: 403 }
         );
       }
       const handle = (body.username || "").trim();
       if (!handle) {
-        return NextResponse.json({ error: "请输入 GitHub 用户名" }, { status: 400 });
+        return NextResponse.json({ error: "Enter a GitHub username" }, { status: 400 });
       }
       await prisma.connectedAccount.upsert({
         where: { userId_provider: { userId: user.id, provider: "GITHUB" } },
@@ -119,13 +119,13 @@ export async function POST(req: NextRequest) {
     if (body.action === "sync_hf_public") {
       if (process.env.NODE_ENV === "production" || process.env.ENABLE_DEV_AUTH !== "true") {
         return NextResponse.json(
-          { error: "生产环境请通过 Hugging Face OAuth 连接" },
+          { error: "Use Hugging Face OAuth to connect in production" },
           { status: 403 }
         );
       }
       const handle = (body.username || "").trim();
       if (!handle) {
-        return NextResponse.json({ error: "请输入 Hugging Face 用户名" }, { status: 400 });
+        return NextResponse.json({ error: "Enter a Hugging Face username" }, { status: 400 });
       }
       await prisma.connectedAccount.upsert({
         where: { userId_provider: { userId: user.id, provider: "HUGGINGFACE" } },
@@ -161,7 +161,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: true, results });
   } catch (err) {
     return NextResponse.json(
-      { error: err instanceof Error ? err.message : "同步失败，已保留上次数据" },
+      { error: err instanceof Error ? err.message : "Sync failed. The previous snapshot was retained." },
       { status: 502 }
     );
   }

@@ -7,8 +7,8 @@ export function middleware(request: NextRequest) {
   if (["GET", "HEAD"].includes(request.method) && !path.startsWith("/api") && path !== "/dashboard" && path !== "/admin") {
     let target: string | undefined;
     if (path === "/") target = "/index.md";
-    else if (path === "/docs") target = "/docs.md";
-    else if (["/docs/api", "/docs/mcp", "/docs/first-call"].includes(path)) target = `${path}.md`;
+    else if (path === "/docs" || path === "/for-agents") target = "/docs.md";
+    else if (["/docs/api", "/docs/mcp", "/docs/first-call", "/docs/people"].includes(path)) target = `${path}.md`;
     else if (/^\/u\/[a-zA-Z0-9_-]+$/.test(path)) target = `${path}/agent.md`;
     const response = target && prefersMarkdown(request.headers.get("accept"))
       ? NextResponse.rewrite(new URL(target, request.url)) : NextResponse.next();
@@ -24,7 +24,7 @@ export function middleware(request: NextRequest) {
     if (cookieMutation && !["GET", "HEAD", "OPTIONS"].includes(request.method)) {
       const expectedOrigin = process.env.NEXT_PUBLIC_APP_URL ? new URL(process.env.NEXT_PUBLIC_APP_URL).origin : request.nextUrl.origin;
       if (request.headers.get("origin") !== expectedOrigin) {
-        return NextResponse.json({ error: "请求来源无效，请刷新页面后重试。" }, { status: 403 });
+        return NextResponse.json({ error: "Invalid request origin. Refresh the page and try again." }, { status: 403 });
       }
     }
     return NextResponse.next();
@@ -36,9 +36,9 @@ export function middleware(request: NextRequest) {
     return new NextResponse("Not found", { status: 404 });
   }
   return NextResponse.json(
-    { error: "当前为公开体验版，账号绑定与 MCP 验证尚未开放。", code: "PREVIEW_MODE" },
+    { error: "This public preview does not enable account connections or MCP verification.", code: "PREVIEW_MODE" },
     { status: 503, headers: { "Cache-Control": "no-store" } }
   );
 }
 
-export const config = { matcher: ["/api/:path*", "/dashboard", "/admin", "/", "/docs/:path*", "/u/:path*"] };
+export const config = { matcher: ["/api/:path*", "/dashboard", "/admin", "/", "/docs/:path*", "/for-agents", "/u/:path*"] };

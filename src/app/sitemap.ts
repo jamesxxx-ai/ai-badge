@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
  const base = await getDynamicAppBaseUrl();
  // Discover only site-owned pages; do not enumerate personal profiles without directory consent.
- const own = ["", "/docs", "/docs/api", "/docs/mcp", "/docs/first-call", "/docs/people", "/u/alexchen/score", "/privacy", "/verify", "/u/alexchen"].map(path => ({ url: `${base}${path}` }));
+ const own = ["", "/for-agents", "/docs", "/docs/api", "/docs/mcp", "/docs/first-call", "/docs/people", "/u/alexchen/score", "/privacy", "/verify", "/u/alexchen"].map(path => ({ url: `${base}${path}` }));
  const profiles = isPublicPreview() ? [] : await prisma.profileSearchIndex.findMany({
    where: { user: { visibilitySetting: { is: { discoverable: true, allowAgentRead: true } } } },
    select: { username: true, updatedAt: true, user: { select: { visibilitySetting: { select: { showDiscoverScore: true } } } } },

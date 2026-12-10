@@ -17,7 +17,7 @@ export async function POST(req: NextRequest) {
   }
 
   const parsed = z.object({ toolId: z.string().min(1).max(100) }).strict().safeParse(await req.json().catch(() => null));
-  if (!parsed.success) return NextResponse.json({ error: "请选择要验证的工具" }, { status: 400 });
+  if (!parsed.success) return NextResponse.json({ error: "Choose a tool to verify" }, { status: 400 });
 
   try {
     const issued = await issueToolVerificationCode(prismaVerificationStore, {
@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: err.message, code: err.code }, { status: err.status });
     }
     return NextResponse.json(
-      { error: "生成验证码失败，请稍后重试" },
+      { error: "Could not generate a code. Please try again later." },
       { status: 500 }
     );
   }

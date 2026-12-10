@@ -165,16 +165,16 @@ ${BRAND_PROMISE}
 
 ${BRAND_DESCRIPTION}
 
-## 你是谁，也包括你正在做的事
-- 关于你：简介、连接账号和擅长方向。
-- 持续的足迹：活跃记录与开源贡献。
-- 创造的东西：项目、Skills、任务模板、工作流和 MCP 工具。
-- 接下来的可能：由作者声明的服务、报价、档期和联系方式；联系与交易由双方自行完成。
+## Who you are includes what you are doing
+- About you: your bio, connected accounts, and specialties.
+- Your journey: activity and open-source contributions.
+- Your creations: projects, Skills, task templates, workflows, and MCP tools.
+- Your next chapter: author-declared services, pricing, availability, and contact links. Contact and transactions happen directly between the parties.
 
-## 给人，也给他们的 Agent
-人可以浏览公开主页；Agent 可以读取公开资料、了解工具使用条件并取得实际内容。账号核验、MCP 连接与自述分别标记。只搜索主动开启发现与 Agent 读取的人。
+## For people and their agents
+People can browse public pages. Agents can read public information, understand tool requirements, and fetch actual content. Account verification, MCP connections, and self-reported fields are labeled separately. Search includes only people who opt in to both discovery and agent reading.
 
-[按需求找人文档](${base}/docs/people.md) · GET ${base}/api/v1/people?skill=mcp&limit=5
+[Find people documentation](${base}/docs/people.md) · GET ${base}/api/v1/people?skill=mcp&limit=5
 
 ## Developer documentation
 - [Here REST API](${base}/docs/api): endpoints, parameters and responses.

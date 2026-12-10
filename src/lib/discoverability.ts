@@ -14,22 +14,22 @@ export interface DiscoverabilityProfile {
 export function computeDiscoverability(p: DiscoverabilityProfile) {
   const verified = new Set(summarizeVerification(p).items.filter(v => v.status === "VERIFIED" && v.method === "OAUTH").map(v=>v.field));
   const rules: { dimension: string; label: string; points: number; met: boolean }[] = [
-    { dimension:"资料完整度",label:"公开头像",points:5,met:Boolean(p.user.avatarUrl) },
-    { dimension:"资料完整度",label:"公开至少 30 字的简介",points:8,met:(p.selfReported.bio?.length??0)>=30 },
-    { dimension:"资料完整度",label:"公开城市",points:2,met:Boolean(p.selfReported.city) },
-    { dimension:"资料完整度",label:"公开至少 3 个技能标签",points:6,met:p.selfReported.specialties.length>=3 },
-    { dimension:"资料完整度",label:"公开一个产品链接",points:4,met:p.selfReported.productLinks.length>0 },
-    { dimension:"资料完整度",label:"公开一个 Agent 作品",points:5,met:p.selfReported.creations.length>0 },
-    ...([['github','GitHub',10],['x','X',8],['youtube','YouTube',8],['huggingFace','Hugging Face',4]] as const).map(([key,label,points])=>({dimension:"核验信息",label:`公开仍有效的 ${label} OAuth/API 核验信息`,points,met:verified.has(key)})),
-    { dimension:"服务与报价",label:"公开一项有说明的服务",points:8,met:p.services.some(s=>Boolean(s.title&&s.description)) },
-    { dimension:"服务与报价",label:"为公开服务填写报价区间",points:6,met:p.services.some(s=>s.priceMinMinor!==null&&s.priceMaxMinor!==null) },
-    { dimension:"服务与报价",label:"为公开服务填写交付周期",points:4,met:p.services.some(s=>s.deliveryDaysMin!==null&&s.deliveryDaysMax!==null) },
-    { dimension:"服务与报价",label:"说明公开服务的档期",points:4,met:p.services.some(s=>Boolean(s.availability)) },
-    { dimension:"服务与报价",label:"提供公开服务的联系链接",points:3,met:p.services.some(s=>Boolean(s.contactUrl)) },
-    { dimension:"Agent 可读",label:"允许 Agent 读取",points:5,met:p.visibility.allowAgentRead },
-    { dimension:"Agent 可读",label:"主动开启按需求发现",points:5,met:p.visibility.discoverable&&p.visibility.allowAgentRead },
-    { dimension:"Agent 可读",label:"公开一个输入、输出、运行环境齐全的可读作品",points:5,met:p.visibility.allowAgentRead&&p.selfReported.creations.some(c=>Boolean(c.runtime&&c.inputs&&c.outputs&&(c.delivery==='INLINE'?c.content:c.url))) },
+    { dimension:"Profile completeness",label:"Publish an avatar",points:5,met:Boolean(p.user.avatarUrl) },
+    { dimension:"Profile completeness",label:"Publish a bio of at least 30 characters",points:8,met:(p.selfReported.bio?.length??0)>=30 },
+    { dimension:"Profile completeness",label:"Publish a location",points:2,met:Boolean(p.selfReported.city) },
+    { dimension:"Profile completeness",label:"Publish at least 3 specialties",points:6,met:p.selfReported.specialties.length>=3 },
+    { dimension:"Profile completeness",label:"Publish a project link",points:4,met:p.selfReported.productLinks.length>0 },
+    { dimension:"Profile completeness",label:"Publish an agent creation",points:5,met:p.selfReported.creations.length>0 },
+    ...([['github','GitHub',10],['x','X',8],['youtube','YouTube',8],['huggingFace','Hugging Face',4]] as const).map(([key,label,points])=>({dimension:"Verification",label:`Publish current ${label} OAuth / API verification`,points,met:verified.has(key)})),
+    { dimension:"Services & pricing",label:"Publish a service with a description",points:8,met:p.services.some(s=>Boolean(s.title&&s.description)) },
+    { dimension:"Services & pricing",label:"Add a price range to a public service",points:6,met:p.services.some(s=>s.priceMinMinor!==null&&s.priceMaxMinor!==null) },
+    { dimension:"Services & pricing",label:"Add delivery times to a public service",points:4,met:p.services.some(s=>s.deliveryDaysMin!==null&&s.deliveryDaysMax!==null) },
+    { dimension:"Services & pricing",label:"Set availability for a public service",points:4,met:p.services.some(s=>Boolean(s.availability)) },
+    { dimension:"Services & pricing",label:"Add a contact URL to a public service",points:3,met:p.services.some(s=>Boolean(s.contactUrl)) },
+    { dimension:"Agent readability",label:"Allow agent reading",points:5,met:p.visibility.allowAgentRead },
+    { dimension:"Agent readability",label:"Opt in to discovery by need",points:5,met:p.visibility.discoverable&&p.visibility.allowAgentRead },
+    { dimension:"Agent readability",label:"Publish a readable creation with inputs, outputs, and runtime requirements",points:5,met:p.visibility.allowAgentRead&&p.selfReported.creations.some(c=>Boolean(c.runtime&&c.inputs&&c.outputs&&(c.delivery==='INLINE'?c.content:c.url))) },
   ];
-  const breakdown = ["资料完整度","核验信息","服务与报价","Agent 可读"].map(d=>({dimension:d,score:rules.filter(r=>r.dimension===d&&r.met).reduce((n,r)=>n+r.points,0),max:rules.filter(r=>r.dimension===d).reduce((n,r)=>n+r.points,0)}));
-  return { score:breakdown.reduce((n,d)=>n+d.score,0),breakdown,nextSteps:rules.filter(r=>!r.met).map(r=>({action:r.label,points:r.points})),method:"public-information-readiness-v1",note:"分数衡量自愿公开的信息完整度，不是专业能力或信誉评级。不必为了分数公开不愿展示的信息。" };
+  const breakdown = ["Profile completeness","Verification","Services & pricing","Agent readability"].map(d=>({dimension:d,score:rules.filter(r=>r.dimension===d&&r.met).reduce((n,r)=>n+r.points,0),max:rules.filter(r=>r.dimension===d).reduce((n,r)=>n+r.points,0)}));
+  return { score:breakdown.reduce((n,d)=>n+d.score,0),breakdown,nextSteps:rules.filter(r=>!r.met).map(r=>({action:r.label,points:r.points})),method:"public-information-readiness-v1",note:"This score measures voluntarily public information, not ability or reputation. You never need to share information just to raise your score." };
 }

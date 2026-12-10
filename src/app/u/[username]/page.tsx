@@ -21,7 +21,7 @@ export async function generateMetadata({
   const { username } = await params;
   const data = await loadPublicProfileByUsername(username);
   if (!data) {
-    return { title: "用户未找到 — Here" };
+    return { title: "Page not found — Here" };
   }
 
   const baseUrl = await getDynamicAppBaseUrl();
@@ -33,7 +33,7 @@ export async function generateMetadata({
 
   const title = `${data.user.displayName} (@${data.user.username}) — Here`;
   const evidence = summarizeVerification(data);
-  const description = data.user.id === "public-demo" ? "Here 合成示例：名片、作品、服务与核验信息。不是实际委托或能力认证。" : `${data.user.displayName} · ${data.selfReported.specialties.join("、") || "公开个人主页"} · 已验证 ${evidence.verifiedCount} 项 · ${data.selfReported.currentStatus === "OPEN_TO_GIGS" ? "自述开放合作" : "档期请查阅公开服务"}`;
+  const description = data.user.id === "public-demo" ? "Here synthetic example: profile, creations, services, and verification. Not a real commission or certification of ability." : `${data.user.displayName} · ${data.selfReported.specialties.join(", ") || "Public personal page"} · Verified ${evidence.verifiedCount} accounts · ${data.selfReported.currentStatus === "OPEN_TO_GIGS" ? "Self-reported availability for collaboration" : "See public services for availability"}`;
 
   const ogImageUrl = `${baseUrl}/u/${encodeURIComponent(
     data.user.username
@@ -101,15 +101,15 @@ export default async function UserPublicProfilePage({
       />
 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(profileJsonLd(data, appBaseUrl)).replace(/</g, "\\u003c") }} />
-      <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
+      <main className="wrap profile-main">
         {isOwner && (
           <div className="mb-4 flex items-center justify-between rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5 text-xs text-emerald-200">
-            <span>👋 这是你的公开展示主页视角（已自动过滤你设为隐藏的模块）。</span>
+            <span>This is your public page. Hidden sections have already been removed.</span>
             <Link
               href="/dashboard"
               className="font-semibold text-emerald-300 underline hover:text-white"
             >
-              返回编辑与验证台 →
+              Back to your editor →
             </Link>
           </div>
         )}
@@ -118,10 +118,10 @@ export default async function UserPublicProfilePage({
 
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-slate-800/80 pt-6 text-xs text-slate-500">
           <div>
-            由 <Link href="/" className="text-slate-300 hover:underline">Here</Link> 驱动 · 数据按「已验证 / 半验证 / 自述」透明分级
+            Made with <Link href="/" className="text-slate-300 hover:underline">Here</Link> · Sources are labeled as verified, MCP-connected, or self-reported
           </div>
           <Link href="/privacy" className="hover:text-slate-300 underline">
-            隐私与数据安全说明
+            Privacy & data security
           </Link>
         </footer>
       </main>

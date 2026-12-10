@@ -65,7 +65,7 @@ export function ActivityHeatmapSection({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-semibold text-white">
-                  AI 综合活跃度指数
+                  AI activity score
                 </h2>
                 <button
                   type="button"
@@ -73,7 +73,7 @@ export function ActivityHeatmapSection({
                   className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-xs text-slate-300 hover:border-slate-600 hover:text-white transition"
                 >
                   <HelpCircle className="h-3 w-3 text-cyan-400" />
-                  <span>透明公式</span>
+                  <span>Transparent formula</span>
                   {showFormula ? (
                     <ChevronUp className="h-3 w-3" />
                   ) : (
@@ -82,7 +82,7 @@ export function ActivityHeatmapSection({
                 </button>
               </div>
               <p className="mt-0.5 text-xs text-slate-400">
-                融合工具验证、开源 AI 贡献、Hugging Face 与日常连续度，零黑盒加权计算
+                A transparent score combining tool connections, open-source contributions, Hugging Face activity, and consistency.
               </p>
             </div>
           </div>
@@ -93,18 +93,18 @@ export function ActivityHeatmapSection({
             <Flame className="h-4 w-4 text-amber-400" />
             <div>
               <div className="text-sm font-semibold text-white">
-                {currentStreak} 天
+                {currentStreak} days
               </div>
-              <div className="text-[11px] text-slate-400">当前连续活跃</div>
+              <div className="text-[11px] text-slate-400">Current streak</div>
             </div>
           </div>
           <div className="flex items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/60 px-3.5 py-2">
             <Calendar className="h-4 w-4 text-cyan-400" />
             <div>
               <div className="text-sm font-semibold text-white">
-                {activeDays30d} / 30 天
+                {activeDays30d} / 30 days
               </div>
-              <div className="text-[11px] text-slate-400">近 30 天活跃</div>
+              <div className="text-[11px] text-slate-400">Active in the last 30 days</div>
             </div>
           </div>
         </div>
@@ -114,14 +114,14 @@ export function ActivityHeatmapSection({
       {visibleScore && showFormula && (
         <div className="mt-4 rounded-xl border border-slate-800 bg-slate-950/80 p-4 text-xs text-slate-300">
           <div className="mb-2 font-medium text-emerald-300">
-            📐 计分公式：{scoreBreakdown.formulaSummary}
+            Scoring formula:{scoreBreakdown.formulaSummary}
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
             <div className="rounded-lg border border-slate-800/80 bg-slate-900/60 p-2.5">
               <div className="flex justify-between font-medium text-white">
-                <span>1. AI 工具探索（上限 25 分）</span>
+                <span>1. AI tool exploration (up to 25 points)</span>
                 <span className="text-emerald-400">
-                  {scoreBreakdown.toolsScore} 分
+                  {scoreBreakdown.toolsScore} points
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-slate-400 font-mono">
@@ -130,9 +130,9 @@ export function ActivityHeatmapSection({
             </div>
             <div className="rounded-lg border border-slate-800/80 bg-slate-900/60 p-2.5">
               <div className="flex justify-between font-medium text-white">
-                <span>2. GitHub 开源与 AI 贡献（上限 35 分）</span>
+                <span>2. GitHub and open-source AI contributions (up to 35 points)</span>
                 <span className="text-emerald-400">
-                  {scoreBreakdown.githubScore} 分
+                  {scoreBreakdown.githubScore} points
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-slate-400 font-mono">
@@ -141,9 +141,9 @@ export function ActivityHeatmapSection({
             </div>
             <div className="rounded-lg border border-slate-800/80 bg-slate-900/60 p-2.5">
               <div className="flex justify-between font-medium text-white">
-                <span>3. Hugging Face 社区（上限 15 分）</span>
+                <span>3. Hugging Face community (up to 15 points)</span>
                 <span className="text-emerald-400">
-                  {scoreBreakdown.hfScore} 分
+                  {scoreBreakdown.hfScore} points
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-slate-400 font-mono">
@@ -152,9 +152,9 @@ export function ActivityHeatmapSection({
             </div>
             <div className="rounded-lg border border-slate-800/80 bg-slate-900/60 p-2.5">
               <div className="flex justify-between font-medium text-white">
-                <span>4. 近期持续活跃度（上限 25 分）</span>
+                <span>4. Recent consistency (up to 25 points)</span>
                 <span className="text-emerald-400">
-                  {scoreBreakdown.consistencyScore} 分
+                  {scoreBreakdown.consistencyScore} points
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-slate-400 font-mono">
@@ -172,15 +172,15 @@ export function ActivityHeatmapSection({
             <div className="text-xs text-slate-300">
               {mode === "combined" ? (
                 <span>
-                  最近一年共记录{" "}
+                  Recorded over the past year:{" "}
                   <strong className="text-white">{heatmap.totalCombined}</strong>{" "}
-                  次综合 AI 活动（合并 GitHub 提交、工具 MCP 验证与 HF 发布）
+                  AI activities, combining GitHub contributions, MCP verification, and Hugging Face releases
                 </span>
               ) : (
                 <span>
-                  最近一年共{" "}
+                  Over the past year:{" "}
                   <strong className="text-white">{heatmap.totalGithub}</strong>{" "}
-                  次 GitHub 公开贡献
+                  public GitHub contributions
                 </span>
               )}
             </div>
@@ -195,7 +195,7 @@ export function ActivityHeatmapSection({
                     : "text-slate-400 hover:text-slate-200"
                 }`}
               >
-                综合热力图
+                Combined activity
               </button>
               <button
                 type="button"
@@ -206,7 +206,7 @@ export function ActivityHeatmapSection({
                     : "text-slate-400 hover:text-slate-200"
                 }`}
               >
-                只看 GitHub
+                GitHub only
               </button>
             </div>
           </div>
@@ -232,7 +232,7 @@ export function ActivityHeatmapSection({
                         onMouseEnter={() => setHoverCell(cell)}
                         onMouseLeave={() => setHoverCell(null)}
                         className={`h-[11px] w-[11px] rounded-[2px] border transition-transform hover:scale-125 ${palette[lv]}`}
-                        title={`${cell.date}：GitHub ${cell.githubCount} · 工具验证 ${cell.toolVerifyCount} · HF 发布 ${cell.hfPublishCount}`}
+                        title={`${cell.date}：GitHub ${cell.githubCount} · Tool connections ${cell.toolVerifyCount} · HF releases ${cell.hfPublishCount}`}
                       />
                     );
                   })}
@@ -246,23 +246,23 @@ export function ActivityHeatmapSection({
               {hoverCell ? (
                 <span>
                   <strong className="text-slate-200">{hoverCell.date}</strong> —{" "}
-                  GitHub 贡献: {hoverCell.githubCount}，MCP 工具验证:{" "}
-                  {hoverCell.toolVerifyCount}，Hugging Face 发布:{" "}
+                  GitHub contributions: {hoverCell.githubCount}, MCP tool connections:{" "}
+                  {hoverCell.toolVerifyCount}, Hugging Face releases:{" "}
                   {hoverCell.hfPublishCount}
                 </span>
               ) : (
-                <span>悬停方块查看当日各项来源明细</span>
+                <span>Hover over a day to see its activity sources</span>
               )}
             </div>
             <div className="flex items-center gap-1.5">
-              <span>少</span>
+              <span>Less</span>
               {[0, 1, 2, 3, 4].map((lv) => (
                 <span
                   key={lv}
                   className={`inline-block h-[10px] w-[10px] rounded-[2px] border ${palette[lv]}`}
                 />
               ))}
-              <span>多</span>
+              <span>More</span>
             </div>
           </div>
         </div>

@@ -40,7 +40,7 @@ export default function AdminPage() {
     const res = await fetch("/api/admin");
     if (!res.ok) {
       setError(
-        "无权访问管理后台（请使用管理员账号如 alexchen 登录，或在 .env 的 ADMIN_USERNAMES 中添加你的用户名）"
+        "Admin access required. Sign in with an administrator account configured in ADMIN_USERNAMES."
       );
       return;
     }
@@ -67,7 +67,7 @@ export default function AdminPage() {
         payload: { id, status },
       }),
     });
-    notify(status === "APPROVED" ? "已人工复核通过" : "已保留异常标记");
+    notify(status === "APPROVED" ? "Approved after manual review" : "Flag retained");
     await loadAdmin();
   };
 
@@ -80,7 +80,7 @@ export default function AdminPage() {
         payload: { id, isActive },
       }),
     });
-    notify("工具启用状态已更新");
+    notify("Tool availability updated");
     await loadAdmin();
   };
 
@@ -105,7 +105,7 @@ export default function AdminPage() {
       setNewToolSlug("");
       setNewToolUrl("");
       setNewToolPatterns("");
-      notify("✅ 工具清单已更新");
+      notify("Tool catalog updated");
       await loadAdmin();
     }
   };
@@ -132,7 +132,7 @@ export default function AdminPage() {
         },
       }),
     });
-    notify("✅ AI 仓库与 MCP 识别规则已保存");
+    notify("AI repository and MCP detection rules saved");
   };
 
   if (error) {
@@ -149,7 +149,7 @@ export default function AdminPage() {
   if (!data) {
     return (
       <div className="flex min-h-screen items-center justify-center text-sm text-slate-400">
-        加载管理后台中...
+        Loading admin…
       </div>
     );
   }
@@ -204,7 +204,7 @@ export default function AdminPage() {
       <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
         <div className="flex items-center gap-2.5">
           <Shield className="h-6 w-6 text-amber-400" />
-          <h1 className="text-2xl font-bold text-white">Here 运营管理后台</h1>
+          <h1 className="text-2xl font-bold text-white">Here administration</h1>
         </div>
 
         {/* Overview Metrics */}
@@ -212,7 +212,7 @@ export default function AdminPage() {
           <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
             <div className="flex items-center gap-2 text-xs text-slate-400">
               <Users className="h-4 w-4 text-emerald-400" />
-              <span>总注册用户数</span>
+              <span>Registered users</span>
             </div>
             <div className="mt-2 text-3xl font-bold text-white">
               {metrics.userCount}
@@ -222,7 +222,7 @@ export default function AdminPage() {
           <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
             <div className="flex items-center gap-2 text-xs text-slate-400">
               <Sparkles className="h-4 w-4 text-cyan-400" />
-              <span>已验证工具点亮总数</span>
+              <span>Verified tool connections</span>
             </div>
             <div className="mt-2 text-3xl font-bold text-cyan-300">
               {metrics.totalVerifications}
@@ -232,7 +232,7 @@ export default function AdminPage() {
           <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5">
             <div className="flex items-center gap-2 text-xs text-slate-400">
               <AlertTriangle className="h-4 w-4 text-amber-400" />
-              <span>待复核记录（clientInfo 不一致）</span>
+              <span>Pending reviews (clientInfo mismatch)</span>
             </div>
             <div className="mt-2 text-3xl font-bold text-amber-300">
               {metrics.pendingReviewCount}
@@ -243,25 +243,25 @@ export default function AdminPage() {
         {/* Pending Review Queue */}
         <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
           <h2 className="mb-1 text-base font-semibold text-white">
-            待复核点亮记录（clientInfo 与所选工具不一致）
+            Connection reviews (reported client differs from the selected tool)
           </h2>
           <p className="mb-4 text-xs text-slate-400">
-            当用户通过通用代理桥（如 mcp-remote / mcporter）或其它 MCP 客户端核验时，系统仍为其点亮徽章，同时在此列出供管理员复核。
+            Connections through generic bridges or other MCP clients may need manual review. Inspect the reported client details before approving a match.
           </p>
 
           {pendingReviews.length === 0 ? (
-            <p className="text-xs text-slate-500">当前暂无待复核记录</p>
+            <p className="text-xs text-slate-500">No records need review</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-800 text-slate-400">
                   <tr>
-                    <th className="py-2 pr-3">用户</th>
-                    <th className="py-2 pr-3">所选工具</th>
-                    <th className="py-2 pr-3">期望特征</th>
-                    <th className="py-2 pr-3">实际上报 clientInfo</th>
-                    <th className="py-2 pr-3">状态</th>
-                    <th className="py-2">操作</th>
+                    <th className="py-2 pr-3">User</th>
+                    <th className="py-2 pr-3">Selected tool</th>
+                    <th className="py-2 pr-3">Expected match</th>
+                    <th className="py-2 pr-3">Reported clientInfo</th>
+                    <th className="py-2 pr-3">Status</th>
+                    <th className="py-2">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/70">
@@ -288,14 +288,14 @@ export default function AdminPage() {
                             onClick={() => handleReview(item.id, "APPROVED")}
                             className="inline-flex items-center gap-1 rounded bg-emerald-500/20 px-2 py-1 text-[11px] text-emerald-300 hover:bg-emerald-500/30"
                           >
-                            <Check className="h-3 w-3" /> 通过
+                            <Check className="h-3 w-3" /> Approve
                           </button>
                           <button
                             type="button"
                             onClick={() => handleReview(item.id, "FLAGGED")}
                             className="inline-flex items-center gap-1 rounded bg-red-500/20 px-2 py-1 text-[11px] text-red-300 hover:bg-red-500/30"
                           >
-                            <Flag className="h-3 w-3" /> 标记异常
+                            <Flag className="h-3 w-3" /> Flag
                           </button>
                         </div>
                       </td>
@@ -310,18 +310,18 @@ export default function AdminPage() {
         {/* Recent Verification Codes Log */}
         <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6">
           <h2 className="mb-3 text-base font-semibold text-white">
-            最近验证码与 MCP 握手记录
+            Recent codes & MCP handshakes
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="border-b border-slate-800 text-slate-400">
                 <tr>
-                  <th className="py-2 pr-3">验证码</th>
-                  <th className="py-2 pr-3">用户</th>
-                  <th className="py-2 pr-3">工具</th>
-                  <th className="py-2 pr-3">状态</th>
-                  <th className="py-2 pr-3">上报 clientInfo</th>
-                  <th className="py-2">生成时间</th>
+                  <th className="py-2 pr-3">Code</th>
+                  <th className="py-2 pr-3">User</th>
+                  <th className="py-2 pr-3">Tool</th>
+                  <th className="py-2 pr-3">Status</th>
+                  <th className="py-2 pr-3">Reported clientInfo</th>
+                  <th className="py-2">Created</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
@@ -340,12 +340,12 @@ export default function AdminPage() {
                       <td className="py-2 pr-3">
                         {c.usedAt ? (
                           <span className="text-emerald-400">
-                            已核验{c.needsReview ? " (待复核)" : ""}
+                            Verified{c.needsReview ? " (pending review)" : ""}
                           </span>
                         ) : expired ? (
-                          <span className="text-slate-500">已过期</span>
+                          <span className="text-slate-500">Expired</span>
                         ) : (
-                          <span className="text-cyan-400">待使用</span>
+                          <span className="text-cyan-400">Unused</span>
                         )}
                       </td>
                       <td className="py-2 pr-3 font-mono text-slate-300">
@@ -354,7 +354,7 @@ export default function AdminPage() {
                           : "—"}
                       </td>
                       <td className="py-2 text-slate-500">
-                        {new Date(c.createdAt).toLocaleString("zh-CN")}
+                        {new Date(c.createdAt).toLocaleString("en-US")}
                       </td>
                     </tr>
                   );
@@ -367,7 +367,7 @@ export default function AdminPage() {
         {/* Configurable Tool Catalog Management */}
         <section className="rounded-2xl border border-slate-800 bg-slate-900/60 p-6 space-y-4">
           <h2 className="text-base font-semibold text-white">
-            AI 工具清单配置管理
+            AI tool catalog
           </h2>
           <div className="grid gap-2.5 sm:grid-cols-2">
             {tools.map((t) => (
@@ -383,7 +383,7 @@ export default function AdminPage() {
                     </span>
                   </div>
                   <div className="mt-0.5 text-[11px] text-slate-400">
-                    匹配 clientInfo: {t.expectedClientPatterns.join(", ")}
+                    Match clientInfo: {t.expectedClientPatterns.join(", ")}
                   </div>
                 </div>
                 <button
@@ -395,7 +395,7 @@ export default function AdminPage() {
                       : "bg-slate-800 text-slate-400"
                   }`}
                 >
-                  {t.isActive ? "启用中" : "已停用"}
+                  {t.isActive ? "Enabled" : "Disabled"}
                 </button>
               </div>
             ))}
@@ -407,26 +407,26 @@ export default function AdminPage() {
           >
             <input
               required
-              placeholder="工具名称 (如 Zed)"
+              placeholder="Tool name (e.g. Zed)"
               value={newToolName}
               onChange={(e) => setNewToolName(e.target.value)}
               className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
             />
             <input
               required
-              placeholder="slug (如 zed)"
+              placeholder="Slug (e.g. zed)"
               value={newToolSlug}
               onChange={(e) => setNewToolSlug(e.target.value)}
               className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
             />
             <input
-              placeholder="官网 URL"
+              placeholder="Official website URL"
               value={newToolUrl}
               onChange={(e) => setNewToolUrl(e.target.value)}
               className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
             />
             <input
-              placeholder="clientInfo 匹配词 (逗号分隔)"
+              placeholder="ClientInfo keywords (comma-separated)"
               value={newToolPatterns}
               onChange={(e) => setNewToolPatterns(e.target.value)}
               className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
@@ -435,7 +435,7 @@ export default function AdminPage() {
               type="submit"
               className="inline-flex items-center justify-center gap-1 rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950"
             >
-              <Plus className="h-3.5 w-3.5" /> 新增/更新工具
+              <Plus className="h-3.5 w-3.5" /> Add / update tool
             </button>
           </form>
         </section>
@@ -448,24 +448,24 @@ export default function AdminPage() {
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-base font-semibold text-white">
-                AI 相关仓库与 MCP 服务识别规则配置
+                AI repository & MCP server detection rules
               </h2>
               <p className="text-xs text-slate-400">
-                修改后对后续 GitHub 同步立即生效（逗号分隔关键词）
+                Changes apply to future GitHub syncs. Separate keywords with commas.
               </p>
             </div>
             <button
               type="submit"
               className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950"
             >
-              <Save className="h-3.5 w-3.5" /> 保存识别规则
+              <Save className="h-3.5 w-3.5" /> Save detection rules
             </button>
           </div>
 
           <div className="space-y-3 text-xs">
             <div>
               <label className="mb-1 block text-slate-400">
-                AI 仓库 Topics 标签：
+                AI repository topics:
               </label>
               <input
                 value={aiTopics}
@@ -475,7 +475,7 @@ export default function AdminPage() {
             </div>
             <div>
               <label className="mb-1 block text-slate-400">
-                AI 仓库描述关键词：
+                AI repository description keywords:
               </label>
               <input
                 value={aiKeywords}
@@ -485,7 +485,7 @@ export default function AdminPage() {
             </div>
             <div>
               <label className="mb-1 block text-slate-400">
-                发布的 MCP 服务 Topics 标签：
+                MCP server topics:
               </label>
               <input
                 value={mcpTopics}
@@ -495,7 +495,7 @@ export default function AdminPage() {
             </div>
             <div>
               <label className="mb-1 block text-slate-400">
-                发布的 MCP 服务描述关键词：
+                MCP server description keywords:
               </label>
               <input
                 value={mcpKeywords}
@@ -505,7 +505,7 @@ export default function AdminPage() {
             </div>
             <div>
               <label className="mb-1 block text-slate-400">
-                发布的 MCP 服务仓库名特征：
+                MCP repository name patterns:
               </label>
               <input
                 value={mcpNamePatterns}

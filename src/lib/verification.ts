@@ -1,3 +1,4 @@
+import { catalogGuide } from "./catalog-language";
 import crypto from "crypto";
 import type { RateLimitOptions, RateLimitResult } from "./rate-limit";
 import { sha256Hex } from "./crypto";
@@ -125,19 +126,19 @@ export async function issueToolVerificationCode(
   if (!rl.allowed) {
     throw new VerificationError(
       "RATE_LIMITED",
-      `生成验证码过于频繁，请在 ${rl.retryAfterSec} 秒后重试`,
+      `Too many code requests. Retry in ${rl.retryAfterSec} seconds`,
       429
     );
   }
 
   const tool = await store.findToolByIdOrSlug(params.toolIdOrSlug);
   if (!tool) {
-    throw new VerificationError("TOOL_NOT_FOUND", "未找到对应的 AI 工具", 404);
+    throw new VerificationError("TOOL_NOT_FOUND", "AI tool not found", 404);
   }
   if (!tool.supportsMcp) {
     throw new VerificationError(
       "TOOL_MCP_UNSUPPORTED",
-      "该工具当前未开启 MCP 验证支持",
+      "MCP verification is not enabled for this tool",
       400
     );
   }
@@ -170,9 +171,9 @@ export async function issueToolVerificationCode(
       name: tool.name,
     },
     mcpUrl,
-    promptInstruction: `请调用 ai-badge 的 verify 工具，验证码是 ${created.code}`,
+    promptInstruction: `Call the ai-badge verify tool with this code: ${created.code}`,
     setupGuide: JSON.parse(
-      JSON.stringify(tool.mcpSetupGuideJson ?? {}).replaceAll("{{MCP_URL}}", mcpUrl)
+      JSON.stringify(catalogGuide(tool.mcpSetupGuideJson ?? {})).replaceAll("{{MCP_URL}}", mcpUrl)
     ),
   };
 }
@@ -201,25 +202,25 @@ export async function verifyToolCodeViaMcp(
   if (!rl.allowed) {
     throw new VerificationError(
       "RATE_LIMITED",
-      `验证请求过于频繁，请在 ${rl.retryAfterSec} 秒后重试`,
+      `Too many verification requests. Retry in ${rl.retryAfterSec} seconds`,
       429
     );
   }
 
   const normalizedCode = normalizeCodeInput(params.rawCode);
   if (!/^[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{4}$/.test(normalizedCode)) {
-    throw new VerificationError("INVALID_CODE", "验证码格式无效，请检查后重试", 400);
+    throw new VerificationError("INVALID_CODE", "Invalid code format. Check the code and try again.", 400);
   }
 
   const record = await store.findCodeWithRelations(normalizedCode);
   if (!record) {
-    throw new VerificationError("INVALID_CODE", "验证码不存在，请重新生成", 404);
+    throw new VerificationError("INVALID_CODE", "Code not found. Generate a new one.", 404);
   }
 
   if (record.usedAt !== null) {
     throw new VerificationError(
       "CODE_ALREADY_USED",
-      "该验证码已被使用过（一次性有效），请在网页端重新生成",
+      "This one-time code has already been used. Generate a new one on the website.",
       409
     );
   }
@@ -227,12 +228,12 @@ export async function verifyToolCodeViaMcp(
   if (record.expiresAt.getTime() <= now.getTime()) {
     throw new VerificationError(
       "CODE_EXPIRED",
-      "验证码已过期（有效期 10 分钟），请在网页端重新生成",
+      "This code expired after 10 minutes. Generate a new one on the website.",
       410
     );
   }
 
-  if (!record.tool.supportsMcp) throw new VerificationError("TOOL_MCP_UNSUPPORTED", "该工具已暂停验证，请重新选择。", 400);
+  if (!record.tool.supportsMcp) throw new VerificationError("TOOL_MCP_UNSUPPORTED", "Verification is paused for this tool. Choose another tool.", 400);
   const clientName = params.clientName?.trim().slice(0, 128) || null;
   const clientVersion = params.clientVersion?.trim().slice(0, 64) || null;
   const matched = doesClientMatchTool(
@@ -241,7 +242,7 @@ export async function verifyToolCodeViaMcp(
   );
   if (!matched) {
     await store.recordRejectedClient(record.id, clientName, clientVersion);
-    throw new VerificationError("CLIENT_MISMATCH", `当前客户端「${clientName ?? "未知"}」与所选工具「${record.tool.name}」不匹配。验证码仍有效，请使用对应工具重新连接；未点亮徽章。`, 409);
+    throw new VerificationError("CLIENT_MISMATCH", `Reported client “${clientName ?? "Unknown"}” does not match the selected tool “${record.tool.name}”. The code remains valid. Reconnect with the matching tool; no badge was granted.`, 409);
   }
   const needsReview = false;
 
@@ -263,7 +264,7 @@ export async function verifyToolCodeViaMcp(
   if (!consumeRes.consumed) {
     throw new VerificationError(
       "CODE_ALREADY_USED",
-      "该验证码刚刚已被使用，请勿重复提交",
+      "This code was just used. Do not submit it again.",
       409
     );
   }
@@ -283,6 +284,6 @@ export async function verifyToolCodeViaMcp(
     matchedExpectedClient: matched,
     needsReview,
     evidence: "MCP_CLIENT_REPORTED" as const,
-    message: `验证成功：已为 @${record.user.username} 点亮「${record.tool.name}」MCP 连接徽章。记录了客户端上报的名称、版本和验证时间；不代表官方身份或付费订阅认证。`,
+    message: `Verified: @${record.user.username} has connected “${record.tool.name}” through MCP. We recorded the client-reported name, version, and time; this does not certify official identity or a paid subscription.`,
   };
 }

@@ -1,9 +1,9 @@
 export const CREATION_KINDS = {
-  SKILL: { label: "Skill", hint: "可复用的 Agent 技能与执行步骤" },
-  PROMPT: { label: "Agent 任务模板", hint: "含明确输入与输出的可执行任务模板" },
-  AGENT: { label: "Agent / Subagent 配置包", hint: "指定框架可加载的角色、规则与工具配置" },
-  WORKFLOW: { label: "可执行工作流", hint: "运行环境可导入执行的工作流文件" },
-  MCP: { label: "MCP 工具", hint: "自己开发的 MCP 服务与安装说明" },
+  SKILL: { label: "Skill", hint: "Reusable agent skills & instructions" },
+  PROMPT: { label: "Agent task template", hint: "An executable task template with explicit inputs and outputs" },
+  AGENT: { label: "Agent / subagent configuration", hint: "Roles, rules, and tool configuration loadable by a specific framework" },
+  WORKFLOW: { label: "Executable workflow", hint: "A workflow file its runtime can import and execute" },
+  MCP: { label: "MCP tool", hint: "An MCP server you built, with installation instructions" },
 } as const;
 
 export type CreationKind = keyof typeof CREATION_KINDS;
@@ -36,7 +36,7 @@ export function newAiCreation(kind: CreationKind = "SKILL"): AiCreation {
     url: "", content: "", instructions: "", isPublic: true,
     delivery: kind === "MCP" ? "MCP_ENDPOINT" : "INLINE",
     format: kind === "WORKFLOW" ? "JSON" : kind === "PROMPT" ? "TEXT" : "MARKDOWN",
-    trigger: "", runtime: "", inputs: "", outputs: "", dependencies: "无额外依赖",
+    trigger: "", runtime: "", inputs: "", outputs: "", dependencies: "No extra dependencies",
   };
 }
 

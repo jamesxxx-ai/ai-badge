@@ -65,7 +65,7 @@ export async function PATCH(req: NextRequest) {
 
   const parsed = profilePatchSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
-    return NextResponse.json({ error: parsed.error.issues[0]?.message || "资料格式不正确" }, { status: 400 });
+    return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid profile format" }, { status: 400 });
   }
   const body = parsed.data;
 
@@ -151,8 +151,8 @@ export async function PATCH(req: NextRequest) {
       }
     });
   } catch (e) {
-    if (e instanceof Error && e.message === "DISCOVERY_REQUIREMENTS") return NextResponse.json({ error: "请先开启 Agent 读取，并公开简介或至少一个技能标签。" }, { status: 400 });
-    return NextResponse.json({ error: "保存失败，内容未更新，请稍后重试。" }, { status: 500 });
+    if (e instanceof Error && e.message === "DISCOVERY_REQUIREMENTS") return NextResponse.json({ error: "Enable agent reading and publish a bio or at least one specialty first." }, { status: 400 });
+    return NextResponse.json({ error: "Could not save. Your data has not changed. Please try again later." }, { status: 500 });
   }
 
   try { await syncCreationChecks(user.id); } catch { console.warn("Creation checks deferred; profile saved"); }
@@ -170,7 +170,7 @@ export async function DELETE(req: NextRequest) {
   }
 
   if (!deleteAccountSchema.safeParse(await req.json().catch(() => null)).success) {
-    return NextResponse.json({ error: "请输入 DELETE 确认删除。" }, { status: 400 });
+    return NextResponse.json({ error: "Type DELETE to confirm deletion." }, { status: 400 });
   }
 
   await destroyCurrentSession();
@@ -178,6 +178,6 @@ export async function DELETE(req: NextRequest) {
 
   return NextResponse.json({
     ok: true,
-    message: "账号及全部关联数据、加密令牌已彻底删除",
+    message: "Account, associated data, and encrypted tokens permanently deleted",
   });
 }
