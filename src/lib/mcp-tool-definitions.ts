@@ -15,7 +15,7 @@ export const MCP_VERIFY_TOOL_DEFINITION = {
   name: "verify",
   title: "Verify AI Badge Tool Usage",
   description:
-    "使用一次性验证码点亮你在 AI Badge 个人主页上的 AI 工具徽章。只提交验证码；服务端记录握手名称、版本和验证时间。客户端名称由客户端自行上报，不能证明官方身份、付费订阅或使用时长。",
+    "Use a one-time code to record an AI tool connection on your Here page. Submit only the code. The server records the handshake name, version, and verification time. Client names are self-reported and do not certify official identity, a paid subscription, or usage duration.",
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   outputSchema: {
     type: "object",
@@ -38,7 +38,7 @@ export const MCP_VERIFY_TOOL_DEFINITION = {
     properties: {
       code: {
         type: "string",
-        description: "AI Badge 页面生成的一次性验证码，例如 7F3K-92QX",
+        description: "One-time code generated on Here, e.g. 7F3K-92QX",
       },
     },
     required: ["code"],

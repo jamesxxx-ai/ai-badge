@@ -278,7 +278,7 @@ export async function handleMcpJsonRpcMessage(
       const errMessage =
         err instanceof VerificationError
           ? err.message
-          : "验证过程中发生服务端异常，请稍后重试";
+          : "A server error interrupted verification. Please try again later.";
       return {
         response: {
           jsonrpc: "2.0",
@@ -287,7 +287,7 @@ export async function handleMcpJsonRpcMessage(
             content: [
               {
                 type: "text",
-                text: `❌ 验证失败：${errMessage}`,
+                text: `Verification failed:${errMessage}`,
               },
             ],
             structuredContent: { success: false, errorCode: err instanceof VerificationError ? err.code : "SERVER_ERROR" },

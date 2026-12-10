@@ -5,7 +5,7 @@ import { createUserSession, ensureUserDefaults } from "@/lib/auth";
 export async function POST(req: NextRequest) {
   if (process.env.NODE_ENV === "production" || process.env.ENABLE_DEV_AUTH !== "true") {
     return NextResponse.json(
-      { error: "本地开发快捷登录在生产环境中已禁用，请使用 X OAuth 2.0 登录" },
+      { error: "Local development sign-in is disabled in production. Use an available OAuth sign-in provider." },
       { status: 403 }
     );
   }
@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
     .slice(0, 30);
 
   if (!cleanUsername) {
-    return NextResponse.json({ error: "请输入有效的用户名" }, { status: 400 });
+    return NextResponse.json({ error: "Enter a valid username" }, { status: 400 });
   }
 
   let user = await prisma.user.findUnique({

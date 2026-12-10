@@ -79,12 +79,12 @@ export function calculateActivityScore(
     hfScore,
     consistencyScore,
     formulaSummary:
-      "总分 (0–100) = 工具探索(≤25) + 开源与AI贡献(≤35) + HuggingFace生态(≤15) + 近期活跃度(≤25)",
+      "Total (0–100) = Tool exploration (≤25) + Open-source and AI contributions (≤35) + Hugging Face ecosystem (≤15) + Recent activity (≤25)",
     details: {
-      toolsFormula: `min(25, 已验证工具数(${input.verifiedOrSemiToolsCount})×5 + min(5, 自述工具数(${input.selfReportedToolsCount})×1)) = ${toolsScore}`,
-      githubFormula: `min(15, AI项目(${input.aiReposCount})×3 + MCP服务(${input.publishedMcpCount})×4) + min(20, ⌊4·log10(星数(${input.totalGithubStars})+1)⌋ + min(10, 外部合并PR(${input.mergedExternalPrCount})×2)) = ${githubScore}`,
-      hfFormula: `min(15, (模型+数据集+Space=${hfRepoCount})×3 + ⌊2·log10(下载与点赞(${hfEngagement})+1)⌋) = ${hfScore}`,
-      consistencyFormula: `round(min(15, 近30天活跃(${input.activeDays30d})×0.6) + min(10, 连续活跃(${input.currentStreak})×0.7)) = ${consistencyScore}`,
+      toolsFormula: `min(25, verified tools(${input.verifiedOrSemiToolsCount})×5 + min(5, self-reported tools(${input.selfReportedToolsCount})×1)) = ${toolsScore}`,
+      githubFormula: `min(15, AI projects(${input.aiReposCount})×3 + MCP servers(${input.publishedMcpCount})×4) + min(20, ⌊4·log10(stars(${input.totalGithubStars})+1)⌋ + min(10, external merged PRs(${input.mergedExternalPrCount})×2)) = ${githubScore}`,
+      hfFormula: `min(15, (models+datasets+Spaces=${hfRepoCount})×3 + ⌊2·log10(downloads and likes(${hfEngagement})+1)⌋) = ${hfScore}`,
+      consistencyFormula: `round(min(15, active days in last 30(${input.activeDays30d})×0.6) + min(10, current streak(${input.currentStreak})×0.7)) = ${consistencyScore}`,
     },
   };
 }

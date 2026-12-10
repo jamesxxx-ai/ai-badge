@@ -233,7 +233,7 @@ export async function syncGithubForUser(params: {
     existingSnapshot?.githubUsername;
 
   if (!login) {
-    throw new Error("未绑定 GitHub 用户名");
+    throw new Error("No GitHub username connected");
   }
 
   let bearerToken: string | null = null;
@@ -433,7 +433,7 @@ async function syncViaGraphql(params: {
   );
 
   const contributedReposMethod =
-    "官方 GitHub GraphQL 口径：优先取 user.repositoriesContributedTo(includeUserRepositories: false, contributionTypes: [COMMIT, PULL_REQUEST, REPOSITORY])，并与合并进他人公开仓库的 PR 归属仓库去重取并集。";
+    "GitHub GraphQL: repositoriesContributedTo excludes the user's own repositories and includes COMMIT, PULL_REQUEST, and REPOSITORY contributions. Results are combined and deduplicated with repositories receiving the user's merged PRs.";
 
   const calendar = ghUser.contributionsCollection.contributionCalendar;
   const dailyGithubCounts: Array<{ date: string; count: number }> = [];
@@ -637,7 +637,7 @@ async function syncViaOfficialPublicRest(params: {
   );
 
   const contributedReposMethod =
-    "官方 GitHub REST 公共口径（免令牌模式）：统计已合并进他人公开仓库的 PR 涉及仓库数与近期公开贡献事件涉及的外部仓库并集；完成 GitHub OAuth 授权后自动升级为完整 GraphQL repositoriesContributedTo + 365 天 contributionCalendar 口径。";
+    "GitHub public REST (without a token): unique external repositories with merged PRs or recent public contribution events. Connecting GitHub OAuth enables the fuller GraphQL repositoriesContributedTo and 365-day contributionCalendar metrics.";
 
   return await persistGithubSnapshot({
     expectedAccount: params.expectedAccount,

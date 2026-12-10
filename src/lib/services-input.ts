@@ -14,19 +14,19 @@ export const serviceSchema = z.object({
   availability: z.enum(["AVAILABLE", "LIMITED", "UNAVAILABLE"]).default("AVAILABLE"),
   availableFrom: z.iso.datetime().nullable().default(null),
   contactMethod: z.enum(["URL", "X_DM", "GITHUB"]).default("URL"),
-  contactUrl: z.string().trim().min(1).max(2048).refine(v => v.startsWith("https://") && isSafePublicUrl(v), "联系方式必须是公开 HTTPS 链接"),
+  contactUrl: z.string().trim().min(1).max(2048).refine(v => v.startsWith("https://") && isSafePublicUrl(v), "Contact must be a public HTTPS URL"),
   isPublic: z.boolean().default(true),
 }).strict().superRefine((s, ctx) => {
   for (const [min, max, path] of [[s.priceMinMinor, s.priceMaxMinor, "priceMaxMinor"], [s.deliveryDaysMin, s.deliveryDaysMax, "deliveryDaysMax"]] as const) {
-    if ((min === null) !== (max === null) || (min !== null && max !== null && min > max)) ctx.addIssue({ code: "custom", path: [path], message: "请填写完整且递增的区间" });
+    if ((min === null) !== (max === null) || (min !== null && max !== null && min > max)) ctx.addIssue({ code: "custom", path: [path], message: "Provide a complete range with the minimum no greater than the maximum" });
   }
   const host = (() => { try { return new URL(s.contactUrl).hostname; } catch { return ""; } })();
-  if (s.contactMethod === "X_DM" && !["x.com", "twitter.com"].includes(host)) ctx.addIssue({ code: "custom", path: ["contactUrl"], message: "X 联系方式应使用 x.com 或 twitter.com 链接" });
-  if (s.contactMethod === "GITHUB" && host !== "github.com") ctx.addIssue({ code: "custom", path: ["contactUrl"], message: "GitHub 联系方式应使用 github.com 链接" });
+  if (s.contactMethod === "X_DM" && !["x.com", "twitter.com"].includes(host)) ctx.addIssue({ code: "custom", path: ["contactUrl"], message: "X contact links must use x.com or twitter.com" });
+  if (s.contactMethod === "GITHUB" && host !== "github.com") ctx.addIssue({ code: "custom", path: ["contactUrl"], message: "GitHub contact links must use github.com" });
 });
 export const servicesSchema = z.array(serviceSchema).max(10).superRefine((rows, ctx) => {
   const ids = rows.flatMap(s => s.id ? [s.id] : []);
-  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", message: "服务 ID 不能重复" });
+  if (new Set(ids).size !== ids.length) ctx.addIssue({ code: "custom", message: "Service IDs must be unique" });
 });
 export type ServiceInput = z.infer<typeof serviceSchema>;
 export type PublicService = ServiceInput & { id: string; provenance: "SELF_REPORTED" };

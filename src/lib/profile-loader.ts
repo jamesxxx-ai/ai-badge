@@ -1,3 +1,4 @@
+import { catalogText } from "./catalog-language";
 import { loadCreationEvidence } from "./tool-usage";
 import { defaultVisibility } from "./visibility";
 import { accountEvidence } from "./verification-summary";
@@ -225,7 +226,7 @@ async function loadDatabaseProfile(
         category: t.category,
         iconKey: t.iconKey,
         officialUrl: t.officialUrl,
-        description: t.description,
+        description: t.description ? catalogText(t.description) : t.description,
         supportsMcp: t.supportsMcp,
         testedStatus: t.testedStatus,
       })),

@@ -16,14 +16,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN" className="dark">
+    <html lang="en">
       <head>
         <link rel="service-desc" href="/openapi.json" type="application/vnd.oai.openapi+json" />
         <link rel="service-doc" href="/docs" />
         <link rel="describedby" href="/llms.txt" type="text/plain" />
         <link rel="ard" href="/.well-known/ard.json" type="application/json" />
       </head>
-      <body className="min-h-screen bg-[#090d16] text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+      <body className="here-theme min-h-screen antialiased">
         {children}
         <BrowserAgentBridge />
       </body>

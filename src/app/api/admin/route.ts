@@ -96,7 +96,7 @@ export async function POST(req: NextRequest) {
       .replace(/[^a-z0-9-]/g, "");
     const name = String(p.name || "").trim();
     if (!slug || !name) {
-      return NextResponse.json({ error: "工具名称和 slug 必填" }, { status: 400 });
+      return NextResponse.json({ error: "Tool name and slug are required" }, { status: 400 });
     }
 
     const expectedClientPatterns = Array.isArray(p.expectedClientPatterns)
@@ -113,8 +113,8 @@ export async function POST(req: NextRequest) {
             transport: "streamable-http",
             configSnippet: `{\n  "mcpServers": {\n    "ai-badge": {\n      "url": "{{MCP_URL}}"\n    }\n  }\n}`,
             steps: [
-              "在工具的 MCP 配置中添加远程地址 {{MCP_URL}}",
-              "在对话中发送验证指令调用 verify(code)",
+              "Add the remote URL {{MCP_URL}} to your tool's MCP configuration",
+              "Send the verification instruction in your tool to call verify(code)",
             ],
           };
 
@@ -171,7 +171,7 @@ export async function POST(req: NextRequest) {
       create: {
         key: "ai_repo_rules",
         valueJson: body.payload as object,
-        description: "AI 相关仓库与发布的 MCP 服务识别规则",
+        description: "AI repository and published MCP server detection rules",
       },
       update: {
         valueJson: body.payload as object,

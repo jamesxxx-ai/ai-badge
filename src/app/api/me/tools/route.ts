@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
 
   const tool = await prisma.aiTool.findUnique({ where: { id: body.toolId } });
   if (!tool) {
-    return NextResponse.json({ error: "未找到该工具" }, { status: 404 });
+    return NextResponse.json({ error: "Tool not found" }, { status: 404 });
   }
 
   if (body.action === "self_light") {

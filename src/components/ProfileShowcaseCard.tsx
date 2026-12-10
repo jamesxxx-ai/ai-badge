@@ -35,15 +35,15 @@ const STATUS_LABELS: Record<
   { label: string; color: string } | undefined
 > = {
   HIRING: {
-    label: "🔥 正在招聘 AI 人才",
+    label: "🔥 Hiring AI talent",
     color: "bg-amber-500/15 text-amber-300 border-amber-500/35",
   },
   OPEN_TO_GIGS: {
-    label: "⚡ 开放 AI 顾问 / 接活合作",
+    label: "⚡ Open to AI consulting & collaboration",
     color: "bg-emerald-500/15 text-emerald-300 border-emerald-500/35",
   },
   JOB_SEEKING: {
-    label: "🎯 正在寻找 AI 相关机会",
+    label: "🎯 Open to AI opportunities",
     color: "bg-cyan-500/15 text-cyan-300 border-cyan-500/35",
   },
 };
@@ -74,9 +74,9 @@ export function ProfileShowcaseCard({
     (t) => t.tier !== "SELF_REPORTED"
   ).length;
 
-  const shareText = isDemo ? "来试试 Here：Agent 时代的个人主页。此链接展示合成示例数据。" : `来看看我的 Here 个人主页 ⚡\n已通过 MCP 点亮 ${verifiedToolsCount} 款 AI 工具${
+  const shareText = isDemo ? "Explore Here: your personal home in the agent era. This link shows a synthetic example." : `Explore my Here page ⚡ MCP-connected: ${verifiedToolsCount} AI tools${
     data.github ? ` · GitHub ${data.github.totalStars} ⭐` : ""
-  } · AI 活跃度 ${data.activity.scoreBreakdown.totalScore}/100`;
+  } · AI activity ${data.activity.scoreBreakdown.totalScore}/100`;
 
   const xShareHref = `https://x.com/intent/tweet?text=${encodeURIComponent(
     shareText
@@ -94,7 +94,7 @@ export function ProfileShowcaseCard({
     <DemoProvenanceContext.Provider value={isDemo}><div className="space-y-5">
       {!evidenceOnly && <>
       {isDemo && <div className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-xs leading-6 text-amber-200">
-        示例名片 · 人物、贡献数字、活跃记录和验证状态均为合成数据，仅用于展示产品效果。
+        Example page · This person, metrics, activity, and verification states are synthetic and illustrate the product.
       </div>}
       {/* 1. Header Profile Card: Avatar, Nickname, Bio, Tags, Share */}
       <section className="relative overflow-hidden rounded-2xl border border-slate-800/90 bg-gradient-to-b from-slate-900/90 to-slate-950/90 p-6 shadow-xl">
@@ -116,7 +116,7 @@ export function ProfileShowcaseCard({
                 <Heading className="text-2xl font-bold tracking-tight text-white">
                   {data.user.displayName}
                 </Heading>
-                <p className="mt-2 text-xs text-slate-400">{isDemo ? "合成数据 · " : ""}已验证 {evidence.verifiedCount} 项 · MCP 连接 {evidence.mcpConnections} 项{data.visibility.showUsageStats && !isDemo ? ` · 作品近 30 天匿名读取 ${readerDays30d} 次（按天去重）` : ""}</p>
+                <p className="mt-2 text-xs text-slate-400">{isDemo ? "Synthetic example · " : ""}Verified {evidence.verifiedCount} accounts · MCP connections: {evidence.mcpConnections} items{data.visibility.showUsageStats && !isDemo ? ` · Anonymous creation reads in the last 30 days: ${readerDays30d} reader-days` : ""}</p>
                 <span className="font-mono text-sm text-slate-400">
                   @{data.user.username}
                 </span>
@@ -129,7 +129,7 @@ export function ProfileShowcaseCard({
                     </span>
                     <ProvenanceBadge
                       tier="SELF_REPORTED"
-                      source="用户个人状态设置"
+                      source="Self-reported work status"
                       compact
                     />
                   </span>
@@ -142,7 +142,7 @@ export function ProfileShowcaseCard({
                   <span>{data.selfReported.city}</span>
                   <ProvenanceBadge
                     tier="SELF_REPORTED"
-                    source="用户自述所在城市"
+                    source="Self-reported location"
                     compact
                   />
                 </div>
@@ -155,7 +155,7 @@ export function ProfileShowcaseCard({
                   </p>
                   <ProvenanceBadge
                     tier="SELF_REPORTED"
-                    source="用户自述个人简介"
+                    source="Self-reported biography"
                     updatedAt={data.selfReported.updatedAt}
                     compact
                   />
@@ -174,7 +174,7 @@ export function ProfileShowcaseCard({
                   ))}
                   <ProvenanceBadge
                     tier="SELF_REPORTED"
-                    source="用户自述擅长方向"
+                    source="Self-reported specialties"
                     compact
                   />
                 </div>
@@ -191,7 +191,7 @@ export function ProfileShowcaseCard({
                 className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-slate-950 shadow hover:bg-slate-200 transition"
               >
                 <Share2 className="h-3.5 w-3.5" />
-                <span>分享到 X</span>
+                <span>Share on X</span>
               </a>
               <button
                 type="button"
@@ -201,12 +201,12 @@ export function ProfileShowcaseCard({
                 {copied ? (
                   <>
                     <Check className="h-3.5 w-3.5 text-emerald-400" />
-                    <span className="text-emerald-300">已复制</span>
+                    <span className="text-emerald-300">Copied</span>
                   </>
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5" />
-                    <span>复制链接</span>
+                    <span>Copy link</span>
                   </>
                 )}
               </button>
@@ -215,9 +215,9 @@ export function ProfileShowcaseCard({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-900/60 px-2.5 py-2 text-xs text-slate-400 hover:text-white transition"
-                title="预览动态生成的 X / Open Graph 分享大图"
+                title="Preview the generated X / Open Graph share image"
               >
-                <span>OG 图</span>
+                <span>Share image</span>
                 <ExternalLink className="h-3 w-3" />
               </a>
             </div>
@@ -242,29 +242,29 @@ export function ProfileShowcaseCard({
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-white">
-                AI 工具点亮墙
+                AI toolkit
               </h2>
               <p className="text-xs text-slate-400">
-                分三档呈现：全亮（官方授权预留） · MCP 连接（客户端上报） · 灰色轮廓（自述）
+                Three evidence levels: official authorization (reserved), MCP connection (client-reported), and self-reported use.
               </p>
             </div>
             <div className="flex items-center gap-3 text-[11px] text-slate-400">
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-emerald-400" /> 全亮
+                <span className="h-2 w-2 rounded-full bg-emerald-400" /> Official authorization
               </span>
               <span className="inline-flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-cyan-400" /> MCP 连接
+                <span className="h-2 w-2 rounded-full bg-cyan-400" /> MCP connections
               </span>
               <span className="inline-flex items-center gap-1">
                 <span className="h-2 w-2 rounded-full border border-dashed border-slate-500" />{" "}
-                自述轮廓
+                Self-reported
               </span>
             </div>
           </div>
 
           {data.toolsWall.lights.length === 0 ? (
             <p className="rounded-xl border border-dashed border-slate-800 p-6 text-center text-xs text-slate-500">
-              暂未点亮公开的 AI 工具
+              No public AI tool connections yet
             </p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -308,10 +308,10 @@ export function ProfileShowcaseCard({
                           </div>
                           <div className="text-[11px] text-slate-400">
                             {isFull
-                              ? "官方授权验证"
+                              ? "Official authorization"
                               : isSemi
-                              ? "MCP 握手已核验"
-                              : "自述使用过"}
+                              ? "MCP handshake checked"
+                              : "Self-reported use"}
                           </div>
                         </div>
                       </a>
@@ -324,10 +324,10 @@ export function ProfileShowcaseCard({
                             ? "SEMI_VERIFIED"
                             : "SELF_REPORTED"
                         }
-                        source={`AI 工具点亮墙 · ${item.name}`}
+                        source={`AI toolkit · ${item.name}`}
                         method={
                           isSemi
-                            ? `远程 MCP verify(code) 握手 · 客户端上报: ${
+                            ? `Remote MCP verify(code) handshake · Client-reported name: ${
                                 item.clientName || "unknown"
                               }${item.clientVersion ? ` v${item.clientVersion}` : ""}`
                             : undefined
@@ -335,8 +335,8 @@ export function ProfileShowcaseCard({
                         updatedAt={item.lastVerifiedAt || item.firstLitAt}
                         extraNote={
                           isSemi && item.needsReview
-                            ? "历史记录：客户端名称不匹配，待复核，不应视为匹配的连接证据。"
-                            : isSemi ? "客户端名称自行上报，不代表官方身份、付费订阅或使用时长认证。" : null
+                            ? "Historical record: client name mismatch. Pending review; this is not evidence of a matching connection."
+                            : isSemi ? "Client names are self-reported. They do not certify identity, a paid subscription, or usage duration." : null
                         }
                         compact
                       />
@@ -350,7 +350,7 @@ export function ProfileShowcaseCard({
                         {item.lastVerifiedAt && (
                           <span>
                             {new Date(item.lastVerifiedAt).toLocaleDateString(
-                              "zh-CN"
+                              "en-US"
                             )}
                           </span>
                         )}
@@ -373,12 +373,12 @@ export function ProfileShowcaseCard({
             <div className="flex items-center gap-2">
               <Cpu className="h-5 w-5 text-cyan-400" />
               <h2 className="text-base font-semibold text-white">
-                发布的 MCP 服务（{data.github.publishedMcpCount}）
+                Published MCP servers ({data.github.publishedMcpCount}）
               </h2>
               <ProvenanceBadge
                 tier="VERIFIED"
                 source={`GitHub (@${data.github.githubUsername})`}
-                method="仓库话题标签 (mcp / mcp-server) 及 MCP 配置文件特征自动识别"
+                method="Detected from repository topics (mcp / mcp-server) and MCP configuration files"
                 updatedAt={data.github.syncedAt}
               />
             </div>
@@ -430,7 +430,7 @@ export function ProfileShowcaseCard({
             <div className="flex flex-wrap items-center gap-2">
               <FolderGit2 className="h-5 w-5 text-emerald-400" />
               <h2 className="text-base font-semibold text-white">
-                GitHub 开源与 AI 贡献
+                GitHub & open-source AI work
               </h2>
               <a
                 href={data.github.profileUrl}
@@ -445,16 +445,16 @@ export function ProfileShowcaseCard({
                 source={`GitHub Official API (@${data.github.githubUsername})`}
                 method={
                   data.github.isOAuthVerified
-                    ? "GitHub OAuth 最小只读授权 + GraphQL 统计"
-                    : "GitHub 官方公开接口直连核验"
+                    ? "GitHub OAuth with minimal read-only permissions and GraphQL metrics"
+                    : "Metrics from GitHub's public API"
                 }
                 updatedAt={data.github.syncedAt}
               />
             </div>
 
             <span className="text-[11px] text-slate-500">
-              更新于{" "}
-              {new Date(data.github.syncedAt).toLocaleString("zh-CN", {
+              Updated{" "}
+              {new Date(data.github.syncedAt).toLocaleString("en-US", {
                 month: "2-digit",
                 day: "2-digit",
                 hour: "2-digit",
@@ -467,8 +467,8 @@ export function ProfileShowcaseCard({
             <div className="mb-4 flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
               <AlertTriangle className="h-4 w-4 shrink-0" />
               <span>
-                最近一次刷新遇到接口限流或网络波动，当前展示上次成功同步的数据（
-                {new Date(data.github.syncedAt).toLocaleString("zh-CN")}）。
+                The last refresh encountered a rate limit or connection issue. Showing the last successful snapshot (
+                {new Date(data.github.syncedAt).toLocaleString("en-US")}）。
               </span>
             </div>
           )}
@@ -476,7 +476,7 @@ export function ProfileShowcaseCard({
           {/* Metrics Grid */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-              <div className="text-xs text-slate-400">公开仓库总星数</div>
+              <div className="text-xs text-slate-400">Public repository stars</div>
               <div className="mt-1 flex items-baseline gap-1 text-xl font-bold text-amber-300">
                 <span>{data.github.totalStars.toLocaleString()}</span>
                 <span className="text-xs font-normal text-slate-400">⭐</span>
@@ -484,35 +484,35 @@ export function ProfileShowcaseCard({
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-              <div className="text-xs text-slate-400">AI 相关项目 / 星数</div>
+              <div className="text-xs text-slate-400">AI projects / stars</div>
               <div className="mt-1 text-xl font-bold text-emerald-300">
                 {data.github.aiReposCount}{" "}
                 <span className="text-xs font-normal text-slate-400">
-                  个 ({data.github.aiReposStars.toLocaleString()} ⭐)
+                  projects ({data.github.aiReposStars.toLocaleString()} ⭐)
                 </span>
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
               <div className="flex items-center justify-between text-xs text-slate-400">
-                <span>贡献开源项目数</span>
+                <span>External projects contributed to</span>
                 <button
                   type="button"
                   onClick={() => setShowMethodNote((v) => !v)}
                   className="inline-flex items-center gap-0.5 text-cyan-400 hover:underline"
                 >
                   <Info className="h-3 w-3" />
-                  <span>口径</span>
+                  <span>Method</span>
                 </button>
               </div>
               <div className="mt-1 text-xl font-bold text-white">
                 {data.github.contributedReposCount}{" "}
-                <span className="text-xs font-normal text-slate-400">个外部仓库</span>
+                <span className="text-xs font-normal text-slate-400">external repositories</span>
               </div>
             </div>
 
             <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3.5">
-              <div className="text-xs text-slate-400">合并至他人仓库 PR</div>
+              <div className="text-xs text-slate-400">PRs merged into others' repositories</div>
               <div className="mt-1 flex items-baseline gap-1 text-xl font-bold text-purple-300">
                 <GitPullRequest className="h-4 w-4 self-center" />
                 <span>{data.github.mergedExternalPrCount}</span>
@@ -522,7 +522,7 @@ export function ProfileShowcaseCard({
 
           {showMethodNote && (
             <div className="mt-3 rounded-xl border border-slate-800 bg-slate-950/90 p-3 text-xs text-slate-300">
-              <strong className="text-cyan-300">📊 统计口径说明：</strong>{" "}
+              <strong className="text-cyan-300">How these metrics are calculated:</strong>{" "}
               {data.github.contributedReposMethod}
             </div>
           )}
@@ -531,7 +531,7 @@ export function ProfileShowcaseCard({
           {data.github.topRepos.length > 0 && (
             <div className="mt-5">
               <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                星数最高的前 5 个公开仓库
+                Top 5 public repositories by stars
               </h3>
               <div className="grid gap-2.5 sm:grid-cols-2">
                 {data.github.topRepos.slice(0, 5).map((repo) => (
@@ -585,7 +585,7 @@ export function ProfileShowcaseCard({
           {data.github.representativePrRepos.length > 0 && (
             <div className="mt-5 border-t border-slate-800/80 pt-4">
               <h3 className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                合并 PR 的代表性开源项目
+                Selected open-source projects with merged PRs
               </h3>
               <div className="space-y-2">
                 {data.github.representativePrRepos.map((prRepo) => (
@@ -635,7 +635,7 @@ export function ProfileShowcaseCard({
             <div className="flex items-center gap-2">
               <Layers className="h-5 w-5 text-yellow-400" />
               <h2 className="text-base font-semibold text-white">
-                Hugging Face 模型与数据贡献
+                Hugging Face models & datasets
               </h2>
               <a
                 href={data.huggingFace.profileUrl}
@@ -648,7 +648,7 @@ export function ProfileShowcaseCard({
               <ProvenanceBadge
                 tier="VERIFIED"
                 source={`Hugging Face Hub API (@${data.huggingFace.hfUsername})`}
-                method="Hugging Face OAuth 登录绑定 + 公开 Hub 接口统计"
+                method="Hugging Face OAuth connection and public Hub API metrics"
                 updatedAt={data.huggingFace.syncedAt}
               />
             </div>
@@ -674,7 +674,7 @@ export function ProfileShowcaseCard({
               </div>
             </div>
             <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-              <div className="text-xs text-slate-400">总下载量</div>
+              <div className="text-xs text-slate-400">Total downloads</div>
               <div className="mt-1 text-lg font-bold text-emerald-300">
                 {(
                   data.huggingFace.totalModelDownloads +
@@ -683,7 +683,7 @@ export function ProfileShowcaseCard({
               </div>
             </div>
             <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
-              <div className="text-xs text-slate-400">总点赞数</div>
+              <div className="text-xs text-slate-400">Total likes</div>
               <div className="mt-1 text-lg font-bold text-pink-300">
                 {(
                   data.huggingFace.totalModelLikes +
@@ -730,11 +730,11 @@ export function ProfileShowcaseCard({
           <div className="mb-4 flex items-center gap-2">
             <Trophy className="h-5 w-5 text-amber-400" />
             <h2 className="text-base font-semibold text-white">
-              独立产品与黑客松奖项
+              Independent projects & hackathons
             </h2>
             <ProvenanceBadge
               tier="SELF_REPORTED"
-              source="用户自述提交"
+              source="Self-reported"
               updatedAt={data.selfReported.updatedAt}
             />
           </div>
@@ -743,7 +743,7 @@ export function ProfileShowcaseCard({
             {data.selfReported.productLinks.length > 0 && (
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold text-slate-400">
-                  做过的产品
+                  Projects built
                 </h3>
                 {data.selfReported.productLinks.map((prod, idx) => (
                   <a
@@ -770,7 +770,7 @@ export function ProfileShowcaseCard({
             {data.selfReported.hackathonAwards.length > 0 && (
               <div className="space-y-2">
                 <h3 className="text-xs font-semibold text-slate-400">
-                  黑客松获奖经历
+                  Hackathon awards
                 </h3>
                 {data.selfReported.hackathonAwards.map((aw, idx) => (
                   <div
@@ -785,7 +785,7 @@ export function ProfileShowcaseCard({
                     </div>
                     <div className="mt-0.5 text-xs text-slate-200">
                       {aw.event}
-                      {aw.project ? ` · 作品：${aw.project}` : ""}
+                      {aw.project ? ` · Project:${aw.project}` : ""}
                     </div>
                   </div>
                 ))}
@@ -801,7 +801,7 @@ export function ProfileShowcaseCard({
       {data.socials.length > 0 && (
         <section className="rounded-2xl border border-slate-800/90 bg-slate-900/60 p-5 sm:p-6">
           <h2 className="mb-3.5 text-base font-semibold text-white">
-            社交账号与核验状态
+            Social accounts & verification
           </h2>
           <div className="grid gap-3 sm:grid-cols-3">
             {data.socials.map((soc) => {
@@ -832,7 +832,7 @@ export function ProfileShowcaseCard({
                         )}
                         <span className="truncate text-sm">
                           {soc.provider === "LINKEDIN"
-                            ? "已绑定 LinkedIn"
+                            ? "LinkedIn connected"
                             : soc.username || soc.displayName}
                         </span>
                       </a>
@@ -841,39 +841,39 @@ export function ProfileShowcaseCard({
                         tier={soc.verification.status === "VERIFIED" || soc.verification.status === "OWNERSHIP_VERIFIED" ? "VERIFIED" : "SELF_REPORTED"}
                         source={
                           soc.provider === "X"
-                            ? "X OAuth 2.0 官方接口"
+                            ? "Official X OAuth 2.0 API"
                             : soc.provider === "YOUTUBE"
                             ? "Google OAuth · YouTube Data API v3"
                             : "Sign In with LinkedIn (OpenID Connect)"
                         }
                         method={
                           soc.provider === "LINKEDIN"
-                            ? "仅用官方 OpenID Connect 证明账号归属，严格遵守协议不抓取页面"
-                            : "官方 OAuth 账号绑定 · 指标按最近核验时间展示"
+                            ? "Account ownership checked through official OpenID Connect only; no page scraping"
+                            : "Official OAuth connection · Metrics reflect the latest verification time"
                         }
                         updatedAt={soc.verification.metricsVerifiedAt || soc.verification.verifiedAt}
                         compact
                       />
                     </div>
 
-                    <p className="mt-2 text-xs text-amber-200">{soc.verification.status === "REAUTH_REQUIRED" ? "已绑定，需重新授权" : soc.verification.status === "STALE" ? "数据可能过期" : soc.verification.status === "OWNERSHIP_VERIFIED" ? "仅核验账号归属" : soc.verification.status === "VERIFIED" ? "OAuth 与 API 核验" : "已绑定，未核验"}</p>
+                    <p className="mt-2 text-xs text-amber-200">{soc.verification.status === "REAUTH_REQUIRED" ? "Connected · Reauthorization needed" : soc.verification.status === "STALE" ? "Data may be out of date" : soc.verification.status === "OWNERSHIP_VERIFIED" ? "Account ownership only" : soc.verification.status === "VERIFIED" ? "OAuth & API verification" : "Connected · Unverified"}</p>
                     <div className="mt-3 text-xs text-slate-300">
                       {soc.provider === "X" && (
                         <div className="flex flex-wrap gap-3">
                           <span>
-                            粉丝{" "}
+                            Followers{" "}
                             <strong className="text-white">
                               {typeof m.followersCount === "number" ? m.followersCount.toLocaleString() : "—"}
                             </strong>
                           </span>
                           <span>
-                            关注{" "}
+                            Following{" "}
                             <strong className="text-white">
                               {typeof m.followingCount === "number" ? m.followingCount.toLocaleString() : "—"}
                             </strong>
                           </span>
                           <span>
-                            发帖{" "}
+                            Posts{" "}
                             <strong className="text-white">
                               {typeof m.postsCount === "number" ? m.postsCount.toLocaleString() : "—"}
                             </strong>
@@ -884,19 +884,19 @@ export function ProfileShowcaseCard({
                       {soc.provider === "YOUTUBE" && (
                         <div className="flex flex-wrap gap-3">
                           <span>
-                            订阅{" "}
+                            Subscribers{" "}
                             <strong className="text-white">
                               {typeof m.subscriberCount === "number" ? m.subscriberCount.toLocaleString() : "—"}
                             </strong>
                           </span>
                           <span>
-                            视频{" "}
+                            Videos{" "}
                             <strong className="text-white">
                               {typeof m.videoCount === "number" ? m.videoCount.toLocaleString() : "—"}
                             </strong>
                           </span>
                           <span>
-                            播放{" "}
+                            Views{" "}
                             <strong className="text-white">
                               {typeof m.viewCount === "number" ? m.viewCount.toLocaleString() : "—"}
                             </strong>
@@ -906,7 +906,7 @@ export function ProfileShowcaseCard({
 
                       {soc.provider === "LINKEDIN" && (
                         <div className="flex items-center justify-between text-slate-400">
-                          <span>{soc.verification.status === "OWNERSHIP_VERIFIED" ? "账号归属已核验" : "已绑定账号"}（{soc.displayName}）</span>
+                          <span>{soc.verification.status === "OWNERSHIP_VERIFIED" ? "Account ownership verified" : "Connected account"}（{soc.displayName}）</span>
                           {soc.profileUrl && (
                             <a
                               href={soc.profileUrl}
@@ -914,7 +914,7 @@ export function ProfileShowcaseCard({
                               rel="noopener noreferrer"
                               className="text-sky-400 hover:underline"
                             >
-                              访问主页 ↗
+                              Visit profile ↗
                             </a>
                           )}
                         </div>
@@ -924,8 +924,8 @@ export function ProfileShowcaseCard({
 
                   {soc.lastSyncedAt && (
                     <div className="mt-3 border-t border-slate-800/70 pt-2 text-[10px] text-slate-500">
-                      更新于{" "}
-                      {new Date(soc.lastSyncedAt).toLocaleString("zh-CN", {
+                      Updated{" "}
+                      {new Date(soc.lastSyncedAt).toLocaleString("en-US", {
                         month: "2-digit",
                         day: "2-digit",
                         hour: "2-digit",

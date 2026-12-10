@@ -2,10 +2,10 @@ import { AgentDocumentation } from "@/components/AgentDocumentation";
 import { getDynamicAppBaseUrl } from "@/lib/request-origin";
 import { mcpReferenceDocs } from "@/lib/agent-reference-docs";
 export const dynamic = "force-dynamic";
-const description = "MCP Server：客户端配置、握手步骤、四个只读工具的完整输入输出 Schema，以及真实返回示例。";
+const description = "MCP server: client setup, handshake steps, complete read-tool input/output schemas, and real response examples.";
 export async function generateMetadata() {
  const base = await getDynamicAppBaseUrl();
- return { title: "Here MCP Server 文档 — 配置、工具与返回 Schema", description, alternates: { canonical: `${base}/docs/mcp`, types: { "text/markdown": `${base}/docs/mcp.md` } }, openGraph: { title: "Here MCP Server 文档 — 配置、工具与返回 Schema", description, url: `${base}/docs/mcp`, type: "article" } };
+ return { title: "Here MCP server — Setup, tools & response schemas", description, alternates: { canonical: `${base}/docs/mcp`, types: { "text/markdown": `${base}/docs/mcp.md` } }, openGraph: { title: "Here MCP server — Setup, tools & response schemas", description, url: `${base}/docs/mcp`, type: "article" } };
 }
 export default async function Page() {
  const base = await getDynamicAppBaseUrl();
