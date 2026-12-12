@@ -15,11 +15,9 @@ type Row = {
 const ROWS: Row[] = [
   {
     label: "GitHub",
-    value: "3 AI repos · synced 2 days ago",
-    tier: "verified",
-    detail: "OAuth + live API",
+    value: "Example projects",
+    tier: "self",
   },
-  { label: "LinkedIn", value: "Account ownership confirmed", tier: "ownership" },
   { label: "Codex", value: "Connected through MCP", tier: "mcp" },
   {
     label: "Research Brief",
@@ -55,7 +53,7 @@ export function BuilderProfilePreview() {
       <p className="mini-bio">Turning curiosity into code.</p>
       <div className="mini-activity">
         <span>Building consistently</span>
-        <span>27 active days this month</span>
+        <span>27 active days in 30 days</span>
       </div>
       <div
         className="heat"

@@ -10,13 +10,7 @@ const EXAMPLE = {
   profile: "alexchen",
   provenance: "SYNTHETIC_DEMO",
   evidence: [
-    {
-      field: "github",
-      status: "VERIFIED",
-      method: "OAuth + live API",
-      verifiedAt: "2026-12-10",
-    },
-    { field: "linkedin", status: "OWNERSHIP_VERIFIED" },
+    { field: "github", status: "SELF_REPORTED" },
     { field: "codex", status: "SEMI_VERIFIED" },
     { field: "bio", status: "SELF_REPORTED" },
   ],
@@ -29,7 +23,7 @@ const EXAMPLE = {
   ],
   endpoints: {
     markdown: "/u/alexchen/agent.md",
-    rest: "/api/v1/u/alexchen/agent.json",
+    rest: "/api/v1/u/alexchen/profile.json",
     mcp: "/api/mcp",
   },
 };
@@ -99,7 +93,7 @@ export function AgentViewCard() {
             <i />
           </span>
           <span className="mono text-[11px] text-[#cfd8d2]">
-            agent.json · Illustrative example
+            Illustrative profile excerpt
           </span>
         </div>
         <div className="flex items-center gap-2">

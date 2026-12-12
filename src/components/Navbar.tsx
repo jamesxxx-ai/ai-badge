@@ -25,9 +25,12 @@ export function Navbar({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const profileHref = currentUser ? `/u/${currentUser.username}` : "/u/alexchen";
+  const profileHref = currentUser
+    ? `/u/${currentUser.username}`
+    : "/u/alexchen";
   const isProfileActive = pathname === profileHref;
-  const isAgentsActive = pathname === "/for-agents" || pathname.startsWith("/docs");
+  const isAgentsActive =
+    pathname === "/for-agents" || pathname.startsWith("/docs");
   const isAdminActive = pathname === "/admin";
 
   async function logout() {
@@ -59,21 +62,52 @@ export function Navbar({
         </Link>
 
         <div className="nav-links">
-          <Link href={profileHref} aria-current={isProfileActive ? "page" : undefined}>
+          <Link
+            href={profileHref}
+            aria-current={isProfileActive ? "page" : undefined}
+          >
             {currentUser ? "My page" : "Profile"}
           </Link>
-          <Link href="/for-agents" aria-current={isAgentsActive ? "page" : undefined}>
+          <Link
+            href="/for-agents"
+            aria-current={isAgentsActive ? "page" : undefined}
+          >
             For agents
           </Link>
           <Link href="/#layer">About Here</Link>
         </div>
 
         <div className="nav-end">
+          {!currentUser && pathname === "/" && (
+            <details
+              className="nav-mobile-menu kin-menu"
+              onKeyDown={(e) => {
+                if (e.key === "Escape") e.currentTarget.open = false;
+              }}
+            >
+              <summary>Menu</summary>
+              <div
+                className="nav-mobile-sheet"
+                onClick={(e) => {
+                  const menu = e.currentTarget.closest("details");
+                  if (menu) menu.open = false;
+                }}
+              >
+                <Link href={profileHref}>Example profile</Link>
+                <Link href="/for-agents">For agents</Link>
+                <Link href="/#layer">About Here</Link>
+                <Link href="/docs">Documentation</Link>
+              </div>
+            </details>
+          )}
           {currentUser && (
             <>
               <div className="signed-links">
                 {isAdmin && (
-                  <Link href="/admin" aria-current={isAdminActive ? "page" : undefined}>
+                  <Link
+                    href="/admin"
+                    aria-current={isAdminActive ? "page" : undefined}
+                  >
                     Admin
                   </Link>
                 )}
@@ -85,6 +119,8 @@ export function Navbar({
               <details className="nav-mobile-menu">
                 <summary>Account</summary>
                 <div className="nav-mobile-sheet">
+                  <Link href={profileHref}>My page</Link>
+                  <Link href="/for-agents">For agents</Link>
                   <Link href="/#layer">About Here</Link>
                   <Link href="/docs">Documentation</Link>
                   {isAdmin && <Link href="/admin">Admin</Link>}
@@ -96,7 +132,10 @@ export function Navbar({
               </details>
             </>
           )}
-          <Link className="btn black nav-cta" href={currentUser ? "/dashboard" : "/login"}>
+          <Link
+            className="btn black nav-cta"
+            href={currentUser ? "/dashboard" : "/login"}
+          >
             {currentUser ? "Edit page" : "Create your page"}{" "}
             <span aria-hidden="true">↗</span>
           </Link>

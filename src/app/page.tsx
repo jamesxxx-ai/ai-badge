@@ -5,7 +5,6 @@ import { HereFooter } from "@/components/HereElements";
 import { HereReadingPreview } from "@/components/HereReadingPreview";
 import { Navbar } from "@/components/Navbar";
 import {
-  HeroConstellation,
   ScrollProgressBar,
   SpotlightCard,
 } from "@/components/MotionPrimitives";
@@ -22,11 +21,11 @@ import { BRAND_NAME } from "@/lib/brand";
 import {
   HOME_TITLE,
   HOME_DESCRIPTION,
-  HOME_HERO,
   HOME_READING,
   HOME_CLOSING,
 } from "@/lib/home-copy";
 import "./home.css";
+import "./kinetic.css";
 
 export const dynamic = "force-dynamic";
 
@@ -35,7 +34,10 @@ export async function generateMetadata() {
   return {
     title: HOME_TITLE,
     description: HOME_DESCRIPTION,
-    alternates: { canonical: base, types: { "text/markdown": base + "/index.md" } },
+    alternates: {
+      canonical: base,
+      types: { "text/markdown": base + "/index.md" },
+    },
     openGraph: {
       type: "website",
       title: HOME_TITLE,
@@ -70,7 +72,6 @@ export default async function HomePage({
   const example = await loadPublicProfileByUsername("alexchen");
   const base = await getDynamicAppBaseUrl();
   const claimHref = currentUser ? "/dashboard" : "/login";
-  const proofItems = HOME_HERO.proof.split(" · ");
 
   return (
     <>
@@ -102,51 +103,11 @@ export default async function HomePage({
       <ScrollProgressBar />
       <Navbar currentUser={currentUser} isAdmin={isAdminUser(currentUser)} />
       <main id="main">
-        <section className="hero hero-layer">
-          <HeroConstellation />
-          <img
-            src="/images/creative/hero-portal.jpg"
-            alt=""
-            aria-hidden="true"
-            className="hero-art-halo"
-          />
-          <div className="hero-copy">
-            <p className="hero-pill-eyebrow">
-              <span className="hero-live-dot" aria-hidden="true" />
-              <span>{HOME_HERO.eyebrow}</span>
-            </p>
-            <h1>
-              {HOME_HERO.titleLines[0]}
-              <br />
-              Right <em className="hero-serif-accent">Here.</em>
-            </h1>
-            <p className="lead">{HOME_HERO.lead}</p>
-            <div className="actions">
-              <Link className="btn black" href={claimHref}>
-                {currentUser ? HOME_HERO.primary.member : HOME_HERO.primary.guest}{" "}
-                <span aria-hidden="true">↗</span>
-              </Link>
-              <Link className="btn soft" href="/docs">
-                {HOME_HERO.secondary} <span aria-hidden="true">↗</span>
-              </Link>
-            </div>
-            {example && (
-              <Link className="inline-link hero-example" href="/u/alexchen">
-                {HOME_HERO.example} ↗
-              </Link>
-            )}
-            <div className="hero-proof-pills" aria-label="Supported protocols">
-              {proofItems.map((item) => (
-                <span key={item} className="hero-proof-pill">
-                  {item}
-                </span>
-              ))}
-            </div>
-            <LiveHandshakeStage />
-          </div>
-        </section>
-
-        <LayerComparison />
+        <LiveHandshakeStage
+          claimHref={claimHref}
+          member={Boolean(currentUser)}
+          hasDemo={Boolean(example)}
+        />
 
         <HereReadingPreview
           eyebrow={HOME_READING.eyebrow}
@@ -158,6 +119,7 @@ export default async function HomePage({
           agent={<AgentViewCard />}
         />
 
+        <LayerComparison />
         <ProofPillars />
         <Trajectory />
 
@@ -174,7 +136,9 @@ export default async function HomePage({
             <h2>
               {HOME_CLOSING.titleLines[0]}
               <br />
-              <em className="hero-serif-accent">{HOME_CLOSING.titleLines[1]}</em>
+              <em className="hero-serif-accent">
+                {HOME_CLOSING.titleLines[1]}
+              </em>
             </h2>
             <p className="end-body">{HOME_CLOSING.body}</p>
             <div className="actions">
