@@ -7,8 +7,14 @@ const LABEL: Record<EvidenceTier, string> = {
   self: "SELF-REPORTED",
 };
 
-/** Presentational only. The interactive, dark-themed ProvenanceBadge is for profile pages. */
-export function EvidenceChip({ tier, detail }: { tier: EvidenceTier; detail?: string }) {
+/** Presentational only. The interactive ProvenanceBadge is for profile pages. */
+export function EvidenceChip({
+  tier,
+  detail,
+}: {
+  tier: EvidenceTier;
+  detail?: string;
+}) {
   return (
     <span className={"evidence-chip tier-" + tier}>
       {LABEL[tier]}
