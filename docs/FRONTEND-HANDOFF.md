@@ -1,10 +1,12 @@
 # Here 前端交接
 
-更新：2026-12-10。用户批准了 **Tempo 风格的纯英文版**，本次替换此前的深色 Here 界面。以发布后的 `main` 为准；旧 PR #11 和旧 Contra 预览只作历史记录，不再是视觉基线。
+更新：2026-12-12。用户批准了 **Tempo 风格的纯英文首页 v2**。以发布后的 `main` 为准；旧 PR #11 和旧 Contra 预览只作历史记录，不再是视觉基线。
 
 ## 定位与设计
 
-Here：**Your personal home in the agent era.** 首页文案：**Your world. Right here.** 辅助文案：**Made for people. Readable by agents.**
+Here：**Your personal home in the agent era.** 首页标题分两行：**Agents meet People** / **Right Here.** 副标题：**Made for people. Connectable by agents.**
+
+首页现为六个区块：定位、市场空位、人类/Agent 双视图、证据与控制、路线图、创建入口。新增 `src/lib/home-copy.ts` 集中管理首页文案，`src/components/home/*` 拆分内容区块，`src/app/home.css` 存放首页样式。双视图均为明确标记的合成示例；JSON 是说明性结构，实际接口仍以 `/docs` 为准。NEXT / ROADMAP 内容不是已上线功能。分享图、首页 metadata 和 `/index.md` 使用同一定位；REST/MCP 数据契约未改。
 
 - 中性灰 `#f4f4f4` 页面、白色内容卡、近黑文字/按钮、细灰分隔线；绿色仅用于活动和有限的证据提示。
 - 居中首页标题、轻量弧线背景、悬浮圆角导航、较大的留白。参考 Tempo 的节奏，不复用其品牌资产。
