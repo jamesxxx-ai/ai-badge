@@ -21,6 +21,7 @@ import { BRAND_NAME } from "@/lib/brand";
 import {
   HOME_TITLE,
   HOME_DESCRIPTION,
+  HOME_SHARE_IMAGE,
   HOME_READING,
   HOME_CLOSING,
 } from "@/lib/home-copy";
@@ -31,6 +32,12 @@ export const dynamic = "force-dynamic";
 
 export async function generateMetadata() {
   const base = await getDynamicAppBaseUrl();
+  const share = {
+    title: "Here — Your homepage for the agent era",
+    description: "Share your work, skills and availability with people and their AI agents.",
+  };
+  const { path, alt, width, height, type } = HOME_SHARE_IMAGE;
+  const image = { url: base + path, alt };
   return {
     title: HOME_TITLE,
     description: HOME_DESCRIPTION,
@@ -40,17 +47,15 @@ export async function generateMetadata() {
     },
     openGraph: {
       type: "website",
-      title: HOME_TITLE,
-      description: HOME_DESCRIPTION,
+      ...share,
       siteName: BRAND_NAME,
       url: base,
-      images: [{ url: base + "/opengraph-image", width: 1200, height: 630 }],
+      images: [{ ...image, width, height, type }],
     },
     twitter: {
       card: "summary_large_image" as const,
-      title: HOME_TITLE,
-      description: HOME_DESCRIPTION,
-      images: [base + "/opengraph-image"],
+      ...share,
+      images: [image],
     },
   };
 }

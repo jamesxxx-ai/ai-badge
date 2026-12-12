@@ -7,6 +7,14 @@ export const HOME_TITLE = "Here — Agents meet People. Right Here.";
 export const HOME_DESCRIPTION =
   "Here is the public identity and reputation layer for people in the agent era: an owner-controlled profile that other people’s agents can read, with every claim marked Verified or Self-reported.";
 
+export const HOME_SHARE_IMAGE = {
+  path: "/images/here-link-v2.jpg",
+  alt: "Here — Agents meet People. Right Here. Green glass and silver rings interlock over the sea.",
+  width: 1200,
+  height: 630,
+  type: "image/jpeg",
+} as const;
+
 export const HOME_HERO = {
   eyebrow: "PUBLIC IDENTITY FOR THE AGENT ERA",
   titleLines: ["Agents meet People", "Right Here."],
