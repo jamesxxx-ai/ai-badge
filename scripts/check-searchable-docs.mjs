@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const base = (process.argv[2] || 'http://127.0.0.1:3142').replace(/\/$/, '');
-if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base) && base !== 'https://ai-badge.vercel.app') throw Error('Only local or production read-only checks allowed');
+if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(base) && !['https://ai-badge.vercel.app','https://heyhere.vercel.app'].includes(base)) throw Error('Only local or production read-only checks allowed');
+const canonicalBase = base === 'https://ai-badge.vercel.app' ? 'https://heyhere.vercel.app' : base;
 const paths = ['/', '/docs', '/docs/api', '/docs/mcp', '/docs/first-call'];
 const rows = [];
 for (const path of paths) {
@@ -10,7 +11,7 @@ for (const path of paths) {
  assert.equal(r.status,200,path);
  assert.match(r.headers.get('content-type'),/text\/html/);
  assert.equal((html.match(/<h1\b/g)||[]).length,1,`${path}: one primary heading`);
- assert.ok(html.includes(`rel="canonical" href="${base}${path==='/'?'':path}"`),`${path}: canonical`);
+ assert.ok(html.includes(`rel="canonical" href="${canonicalBase}${path==='/'?'':path}"`),`${path}: canonical`);
  assert.ok(!/name="robots" content="[^"]*noindex/.test(html));
  for(const href of paths.slice(2)) assert.ok(html.includes(`href="${href}"`),`${path}: link ${href}`);
  if(path!=='/') {
@@ -30,9 +31,9 @@ for (const path of paths) {
  rows.push({path,status:r.status,h1:1,semanticHtml:true,markdownNegotiation:true});
 }
 const sitemap = await (await fetch(base+'/sitemap.xml')).text();
-for(const p of paths.slice(1)) assert.ok(sitemap.includes(base+p));
+for(const p of paths.slice(1)) assert.ok(sitemap.includes(canonicalBase+p));
 const index = await (await fetch(base+'/llms.txt')).text();
-for(const p of ['/docs/api.md','/docs/mcp.md','/docs/first-call.md'])assert.ok(index.includes(base+p));
+for(const p of ['/docs/api.md','/docs/mcp.md','/docs/first-call.md'])assert.ok(index.includes(canonicalBase+p));
 const result={base,at:new Date().toISOString(),pages:rows,sitemap:true,index:true};
 fs.mkdirSync('.data/searchable-docs',{recursive:true});
 fs.writeFileSync(`.data/searchable-docs/${base.startsWith('https:')?'production':'local'}.json`,JSON.stringify(result,null,2));

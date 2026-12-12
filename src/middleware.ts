@@ -1,8 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isPublicPreview } from "./lib/deployment-mode";
 import { prefersMarkdown } from "./lib/markdown-negotiation";
+import { canonicalRedirect } from "./lib/canonical-redirect";
 
 export function middleware(request: NextRequest) {
+  const canonical = canonicalRedirect(request, process.env.NEXT_PUBLIC_APP_URL);
+  if (canonical) {
+    const response = NextResponse.redirect(canonical, 307);
+    response.headers.set("Vary", "Accept");
+    response.headers.set("Cache-Control", "no-store");
+    return response;
+  }
   const path = request.nextUrl.pathname;
   if (["GET", "HEAD"].includes(request.method) && !path.startsWith("/api") && path !== "/dashboard" && path !== "/admin") {
     let target: string | undefined;
@@ -41,4 +49,4 @@ export function middleware(request: NextRequest) {
   );
 }
 
-export const config = { matcher: ["/api/:path*", "/dashboard", "/admin", "/", "/docs/:path*", "/for-agents", "/u/:path*"] };
+export const config = { matcher: ["/api/:path*", "/dashboard", "/admin", "/login", "/verify", "/try", "/privacy", "/", "/docs/:path*", "/for-agents", "/u/:path*"] };
