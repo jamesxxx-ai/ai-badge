@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { BrowserAgentBridge } from "@/components/BrowserAgentBridge";
 import { BRAND_NAME, BRAND_POSITIONING, BRAND_DESCRIPTION } from "@/lib/brand";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource/instrument-serif/latin-400-italic.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -23,16 +25,6 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          rel="preconnect"
-          href="https://fonts.gstatic.com"
-          crossOrigin="anonymous"
-        />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-        />
         <link
           rel="service-desc"
           href="/openapi.json"

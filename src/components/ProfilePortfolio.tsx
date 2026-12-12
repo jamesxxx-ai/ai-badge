@@ -129,7 +129,7 @@ export function ProfilePortfolio({
                       {p.user.displayName}
                     </h1>
                     <p className="mono mt-1.5 text-xs text-[#5c635f]">
-                      here.app / @{p.user.username}
+                      here / @{p.user.username}
                     </p>
                   </div>
                 </div>
@@ -311,7 +311,7 @@ export function ProfilePortfolio({
                 <div className="activity">
                   <div className="activity-metrics">
                     <span>
-                      <strong>{p.activity.activeDays30d}</strong>Active days this month
+                      <strong>{p.activity.activeDays30d}</strong>Active days in the last 30 days
                     </span>
                     <span>
                       <strong>{p.activity.currentStreak}</strong>Day streak

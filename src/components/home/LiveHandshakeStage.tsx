@@ -1,282 +1,415 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CheckCircle2, FileCode2, ShieldCheck, Sparkles, Terminal } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUpRight,
+  Move3d,
+  Pause,
+  Play,
+} from "lucide-react";
+import { HOME_HERO } from "@/lib/home-copy";
+import type { Pose } from "./link-scene";
 
-type StageStep = {
-  id: string;
-  num: string;
-  label: string;
-  agentClient: string;
-  command: string;
-  responseTag: string;
-  prismLabel: string;
-  passportRowTitle: string;
-  passportRowDetail: string;
-  passportTier: "VERIFIED" | "MCP CONNECTION" | "STATIC CHECKED" | "SELF-REPORTED";
-  tierTone: string;
-};
-
-const STEPS: StageStep[] = [
+const timelineEnd = 4.35;
+const story = [
   {
-    id: "discover",
-    num: "01",
-    label: "Discover",
-    agentClient: "Autonomous Agent · Search",
-    command: "GET /api/v1/people?skill=mcp",
-    responseTag: "200 OK · Opted-in match",
-    prismLabel: "CONSENT FILTER",
-    passportRowTitle: "Alex Chen · @alexchen",
-    passportRowDetail: "Independent builder · AI Agents",
-    passportTier: "SELF-REPORTED",
-    tierTone: "border-white/20 bg-white/10 text-[#d0d9d3]",
+    name: "Discover",
+    title: "Start with a need.",
+    copy: "Looking for someone who builds MCP tools? Your agent can search the people who chose to be found.",
+    action: "Explore people search",
+    url: "/docs/people",
+    hint: "GET /api/v1/people?skill=mcp",
   },
   {
-    id: "verify",
-    num: "02",
-    label: "Verify proof",
-    agentClient: "Agent Reader · Evidence",
-    command: "GET /api/v1/u/alexchen/profile.json",
-    responseTag: "200 OK · Provenance tiers",
-    prismLabel: "EVIDENCE GRADED",
-    passportRowTitle: "GitHub + Codex MCP",
-    passportRowDetail: "OAuth live API · MCP handshake",
-    passportTier: "VERIFIED",
-    tierTone: "border-[#34d399]/40 bg-[#10b981]/20 text-[#6ee7b7]",
+    name: "Verify",
+    title: "See the evidence.",
+    copy: "Check the source of each claim. Alex’s example shows four MCP connections. His GitHub details are self-reported.",
+    action: "Read the profile JSON",
+    url: "/api/v1/u/alexchen/profile.json",
+    hint: "get_profile · @alexchen",
   },
   {
-    id: "skill",
-    num: "03",
-    label: "Read skill",
-    agentClient: "MCP Client · Tool Call",
-    command: 'callTool("get_tool_content", "research-brief")',
-    responseTag: "200 OK · sha256 verified",
-    prismLabel: "SHA-256 ARTIFACT",
-    passportRowTitle: "Research Brief · SKILL.md",
-    passportRowDetail: "Static syntax checked · Runtime untested",
-    passportTier: "STATIC CHECKED",
-    tierTone: "border-[#93c5fd]/35 bg-[#3b82f6]/15 text-[#bfdbfe]",
+    name: "Read",
+    title: "Take a skill with you.",
+    copy: "Read Alex’s Research Brief and inspect its instructions before you use it. The author supplied this skill. It hasn’t been run by Here.",
+    action: "Inspect the skill",
+    url: "/u/alexchen#creations",
+    hint: "get_tool_content · Research Brief",
   },
   {
-    id: "collaborate",
-    num: "04",
-    label: "Collaborate",
-    agentClient: "Agent Handoff · Human",
-    command: "GET /u/alexchen/agent.md#services",
-    responseTag: "200 OK · Terms & contact",
-    prismLabel: "HUMAN APPROVAL",
-    passportRowTitle: "MCP integration reviews",
-    passportRowDetail: "Available · 3–7 days · External link",
-    passportTier: "MCP CONNECTION",
-    tierTone: "border-[#fde68a]/35 bg-[#f59e0b]/15 text-[#fde68a]",
+    name: "Connect",
+    title: "You make the call.",
+    copy: "Review what someone offers, their availability and how to reach them. You decide whether to get in touch.",
+    action: "See example services",
+    url: "/u/alexchen#services",
+    hint: "Alex Chen · MCP integration review",
   },
 ];
+const clamp = (n: number) => Math.min(1, Math.max(0, n));
+type Scene = ReturnType<typeof import("./link-scene").createLinkScene>;
 
-export function LiveHandshakeStage() {
-  const [active, setActive] = useState(0);
+export function LiveHandshakeStage({
+  claimHref,
+  member,
+  hasDemo,
+}: {
+  claimHref: string;
+  member: boolean;
+  hasDemo: boolean;
+}) {
+  const root = useRef<HTMLElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const scene = useRef<Scene | null>(null);
+  const pose = useRef<Pose>({
+    progress: 0,
+    angle: 0,
+    pitch: 0,
+    focusX: 0,
+    focusY: 0,
+    view: 0,
+    paused: false,
+    reduced: false,
+  });
+  const drag = useRef<{
+    x: number;
+    y: number;
+    angle: number;
+    pitch: number;
+    id: number;
+    moved: boolean;
+  } | null>(null);
+  const [ready, setReady] = useState(false);
   const [paused, setPaused] = useState(false);
+  const [view, setView] = useState(0);
+  const [step, setStep] = useState(-1);
+  const [simple, setSimple] = useState(false);
+  const [manual, setManual] = useState(0);
+  const chapter = simple ? manual : Math.max(step, 0);
+  const current = story[chapter];
 
   useEffect(() => {
-    if (paused) return;
-    const reduced =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) return;
+    const el = root.current!,
+      surface = canvas.current!,
+      model = pose.current;
+    let disposed = false,
+      frame = 0;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const compact = matchMedia("(max-width: 760px), (max-height: 610px)");
+    const sync = () => {
+      frame = 0;
+      const rect = el.getBoundingClientRect();
+      const basic = reduced.matches || compact.matches;
+      const p = basic
+        ? 0
+        : clamp(-rect.top / Math.max(1, rect.height - innerHeight)) *
+          timelineEnd;
+      model.progress =
+        compact.matches && !model.reduced && !model.paused
+          ? clamp(-rect.top / innerHeight) * 1.2
+          : p;
+      const mix = clamp((p - 0.1) / 0.65);
+      const blend = mix * mix * (3 - 2 * mix);
+      el.style.setProperty("--mix", String(blend));
+      el.style.setProperty("--depart", String(clamp(blend * 3.5)));
+      el.style.setProperty("--arrive", String(clamp((blend - 0.79) * 4.8)));
+      el.style.setProperty("--arc", String(Math.sin(blend * Math.PI)));
+      el.style.setProperty("--read", String(clamp((p - 0.65) / 3.45)));
+      setStep(p < 0.43 ? -1 : Math.min(3, Math.floor(p - 0.5)));
+      scene.current?.request();
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(sync);
+    };
+    const mode = () => {
+      model.reduced = reduced.matches;
+      setSimple(reduced.matches || compact.matches);
+      schedule();
+    };
+    const hover = (e: PointerEvent) => {
+      if (
+        model.reduced ||
+        model.paused ||
+        e.pointerType !== "mouse" ||
+        drag.current
+      )
+        return;
+      model.focusX = e.clientX / innerWidth - 0.5;
+      model.focusY = e.clientY / innerHeight - 0.5;
+    };
+    // An expanding twin ring marks the precise point of contact without catching input.
+    const ripple = (event: PointerEvent) => {
+      if (
+        model.reduced ||
+        model.paused ||
+        !event.isPrimary ||
+        event.button !== 0
+      )
+        return;
+      const wave = document.createElement("span");
+      wave.className = "kin-wave";
+      wave.setAttribute("aria-hidden", "true");
+      wave.style.left = event.clientX + "px";
+      wave.style.top = event.clientY + "px";
+      document.body.appendChild(wave);
+      const animation = wave.animate(
+        [
+          { transform: "scale(.06)", opacity: 1 },
+          { transform: "scale(1)", opacity: 0 },
+        ],
+        { duration: 580, easing: "cubic-bezier(.12,.68,.34,1)" },
+      );
+      animation.oncancel = animation.onfinish = () => wave.remove();
+    };
+    document.addEventListener("pointerdown", ripple, { passive: true });
+    function fallback() {
+      setReady(false);
+    }
+    surface.addEventListener("webglcontextlost", fallback);
+    reduced.addEventListener("change", mode);
+    compact.addEventListener("change", mode);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    window.addEventListener("pointermove", hover, { passive: true });
+    mode();
+    import("./link-scene")
+      .then(({ createLinkScene }) => {
+        if (
+          disposed ||
+          !surface.getContext("webgl2", {
+            alpha: true,
+            antialias: true,
+            powerPreference: "low-power",
+          })
+        )
+          return;
+        scene.current = createLinkScene(surface, model);
+        setReady(true);
+      })
+      .catch(() => {
+        if (!disposed) fallback();
+      });
+    return () => {
+      disposed = true;
+      document.removeEventListener("pointerdown", ripple);
+      cancelAnimationFrame(frame);
+      reduced.removeEventListener("change", mode);
+      compact.removeEventListener("change", mode);
+      surface.removeEventListener("webglcontextlost", fallback);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      window.removeEventListener("pointermove", hover);
+      scene.current?.dispose();
+      scene.current = null;
+    };
+  }, []);
 
-    const timer = setInterval(() => {
-      setActive((prev) => (prev + 1) % STEPS.length);
-    }, 3400);
-    return () => clearInterval(timer);
-  }, [paused]);
-
-  const step = STEPS[active];
-
+  function turn(delta: number) {
+    const model = pose.current;
+    model.angle = 0;
+    model.pitch = 0;
+    model.view += delta;
+    setView(((model.view % 3) + 3) % 3);
+    scene.current?.request();
+  }
+  function select(i: number) {
+    const el = root.current!;
+    if (simple) {
+      setManual(i);
+      if (el.getBoundingClientRect().top >= -30)
+        el.querySelector(".kin-story")?.scrollIntoView({
+          behavior: pose.current.reduced ? "instant" : "smooth",
+          block: "center",
+        });
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    window.scrollTo({
+      top:
+        scrollY +
+        rect.top +
+        ((rect.height - innerHeight) * (1 + i)) / timelineEnd,
+      behavior: "smooth",
+    });
+  }
+  const intro = simple || step < 0;
   return (
-    <div
-      className="handshake-stage"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      aria-label="Interactive Agent to Human protocol preview"
+    <section
+      ref={root}
+      className="kin"
+      data-night={!intro}
+      aria-label="Here introduction"
     >
-      <img
-        src="/images/creative/obsidian-prism.jpg"
-        alt=""
-        aria-hidden="true"
-        className="handshake-bg-art"
-      />
-      <div className="handshake-scrim" aria-hidden="true" />
-
-      <div className="handshake-inner">
-        <div className="handshake-topbar">
-          <div className="flex items-center gap-2.5">
-            <span className="terminal-dots" aria-hidden="true">
+      <div className="kin-pin">
+        <div className="kin-frame">
+          <div className="kin-copy" inert={!intro}>
+            <p className="kin-brow">
               <i />
-              <i />
-              <i />
-            </span>
-            <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] tracking-wider text-[#9fb2a7]">
-              <span className="hero-live-dot" aria-hidden="true" />
-              <span>AGENT ↔ HUMAN HANDSHAKE</span>
-            </span>
-          </div>
-          <span className="mono hidden text-[10.5px] text-[#7c8c83] sm:inline">
-            Interactive synthetic walkthrough · Markdown / REST / MCP
-          </span>
-        </div>
-
-        <div className="handshake-flow">
-          {/* Left: Incoming Agent */}
-          <div className="handshake-node">
-            <div className="flex items-center justify-between gap-2 text-[11px] text-[#9fb2a7]">
-              <span className="inline-flex items-center gap-1.5 font-medium text-[#e4ece7]">
-                <Terminal className="h-3.5 w-3.5 text-[#34d399]" />
-                {step.agentClient}
-              </span>
-              <span className="mono text-[10px] text-[#6ee7b7]">REQ</span>
-            </div>
-            <div
-              key={`cmd-${step.id}`}
-              className="handshake-cmd reading-pane-animate"
-            >
-              <code>{step.command}</code>
-            </div>
-            <div className="mt-2.5 flex items-center justify-between text-[11px]">
-              <span className="mono text-[#6ee7b7]">{step.responseTag}</span>
-              <span className="text-[#7c8c83]">No login</span>
+              {HOME_HERO.eyebrow}
+            </p>
+            <h1>
+              {HOME_HERO.titleLines[0]}
+              <br />
+              Right <em>Here.</em>
+            </h1>
+            <p className="kin-lead">{HOME_HERO.lead}</p>
+            <div className="kin-actions">
+              <Link className="kin-primary" href={claimHref}>
+                {member ? HOME_HERO.primary.member : HOME_HERO.primary.guest}
+                <ArrowUpRight size={18} />
+              </Link>
+              {hasDemo && (
+                <Link className="kin-demo" href="/u/alexchen">
+                  See a live example
+                  <ArrowRight size={17} />
+                </Link>
+              )}
             </div>
           </div>
 
-          {/* Center: Luminous Nano Banana Prism Core + Animated Signal Beams */}
-          <div className="handshake-prism-col">
+          <div className="kin-object" data-ready={ready} data-still={paused}>
             <svg
-              className="handshake-beam handshake-beam-left"
-              viewBox="0 0 80 24"
+              className="kin-orbits"
+              viewBox="-300 -300 600 600"
               fill="none"
               aria-hidden="true"
             >
-              <path
-                d="M2 12 H78"
-                stroke="rgba(255,255,255,0.12)"
-                strokeWidth="1.5"
-              />
-              <path
-                className="beam-pulse"
-                d="M2 12 H78"
-                stroke="#34d399"
-                strokeWidth="2"
-                strokeDasharray="14 26"
-              />
+              <g transform="rotate(-31)">
+                <ellipse rx="289" ry="134" />
+                <ellipse rx="260" ry="242" strokeDasharray="1 7" />
+                <circle cx="-289" cy="0" r="3" />
+                <circle cx="240" cy="74" r="3" />
+              </g>
             </svg>
-
-            <div className="handshake-prism-ring">
+            <div className="kin-shadow" />
+            {!ready && (
               <img
                 src="/images/creative/hero-portal.jpg"
                 alt=""
-                aria-hidden="true"
-                className="handshake-prism-img"
+                className="kin-placeholder"
+                style={{ transform: "rotate(" + view * 120 + "deg)" }}
               />
-              <div className="handshake-prism-core">
-                <ShieldCheck className="h-5 w-5 text-[#6ee7b7]" />
-              </div>
-            </div>
-
-            <svg
-              className="handshake-beam handshake-beam-right"
-              viewBox="0 0 80 24"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M2 12 H78"
-                stroke="rgba(255,255,255,0.12)"
-                strokeWidth="1.5"
-              />
-              <path
-                className="beam-pulse"
-                d="M2 12 H78"
-                stroke="#34d399"
-                strokeWidth="2"
-                strokeDasharray="14 26"
-              />
-            </svg>
-
-            <span className="handshake-prism-label">{step.prismLabel}</span>
+            )}
+            <canvas
+              ref={canvas}
+              role="button"
+              tabIndex={ready ? 0 : -1}
+              aria-label="Linked rings. Drag to rotate, click or press Enter for another angle."
+              onPointerDown={(e) => {
+                if (!e.isPrimary || e.button !== 0) return;
+                e.currentTarget.setPointerCapture(e.pointerId);
+                drag.current = {
+                  x: e.clientX,
+                  y: e.clientY,
+                  id: e.pointerId,
+                  angle: pose.current.angle,
+                  pitch: pose.current.pitch,
+                  moved: false,
+                };
+              }}
+              onPointerMove={(e) => {
+                const d = drag.current;
+                if (!d || d.id !== e.pointerId) return;
+                const dx = e.clientX - d.x,
+                  dy = e.clientY - d.y;
+                if (Math.hypot(dx, dy) > 5) d.moved = true;
+                if (!d.moved) return;
+                pose.current.angle = d.angle + dx * 0.009;
+                pose.current.pitch = d.pitch + dy * 0.009;
+                scene.current?.request();
+              }}
+              onPointerUp={(e) => {
+                const d = drag.current;
+                if (d?.id !== e.pointerId) return;
+                drag.current = null;
+                if (!d.moved) turn(1);
+              }}
+              onLostPointerCapture={() => {
+                drag.current = null;
+              }}
+              onKeyDown={(e) => {
+                if (["Enter", " ", "ArrowLeft", "ArrowRight"].includes(e.key)) {
+                  e.preventDefault();
+                  turn(e.key === "ArrowLeft" ? -1 : 1);
+                }
+              }}
+            />
           </div>
 
-          {/* Right: Verified Human Passport */}
-          <div className="handshake-node handshake-passport-node">
-            <div className="flex items-center justify-between gap-2 text-[11px]">
-              <span className="inline-flex items-center gap-1.5 font-medium text-[#e4ece7]">
-                <Sparkles className="h-3.5 w-3.5 text-[#6ee7b7]" />
-                Human Passport
+          <div className="kin-foot" inert={!intro}>
+            <button onClick={() => select(0)} className="kin-scroll">
+              <span>
+                <ArrowDown size={16} />
               </span>
-              <span className="mono text-[10px] text-[#8fa196]">
-                here / alexchen
-              </span>
-            </div>
-
-            <div
-              key={`row-${step.id}`}
-              className="handshake-passport-card reading-pane-animate"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="truncate text-xs font-semibold text-[#f8faf9]">
-                    {step.passportRowTitle}
-                  </div>
-                  <div className="mt-0.5 text-[11px] text-[#a7b6ad]">
-                    {step.passportRowDetail}
-                  </div>
-                </div>
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34d399]" />
-              </div>
-              <div className="mt-2.5 flex items-center justify-between gap-2">
-                <span
-                  className={`mono rounded-md border px-2 py-0.5 text-[9.5px] font-medium ${step.tierTone}`}
-                >
-                  {step.passportTier}
+              Scroll to explore
+            </button>
+            <div className="kin-ctrl">
+              {ready && (
+                <span className="kin-hint">
+                  <Move3d size={17} />
+                  Drag to rotate
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] text-[#8fa196]">
-                  <FileCode2 className="h-3 w-3" />
-                  <span>Owner-controlled</span>
-                </span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 4-Step Interactive Selector Rail */}
-        <div className="handshake-steps" role="tablist" aria-label="Protocol stages">
-          {STEPS.map((s, idx) => {
-            const isActive = idx === active;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => {
-                  setActive(idx);
-                  setPaused(true);
-                }}
-                className={`handshake-step-btn ${isActive ? "is-active" : ""}`}
-              >
-                <span className="mono text-[10px] opacity-70">{s.num}</span>
-                <span className="text-xs font-medium">{s.label}</span>
-                {isActive && (
-                  <span
-                    key={`prog-${active}-${paused ? "paused" : "play"}`}
-                    className={`handshake-step-progress ${
-                      paused ? "is-paused" : ""
-                    }`}
-                    aria-hidden="true"
-                  />
-                )}
+              )}
+              <button aria-label="Previous angle" onClick={() => turn(-1)}>
+                <ArrowLeft size={17} />
               </button>
-            );
-          })}
+              <output aria-live="polite">
+                0{view + 1}
+                <span> / 03</span>
+              </output>
+              <button aria-label="Next angle" onClick={() => turn(1)}>
+                <ArrowRight size={17} />
+              </button>
+              {ready && (
+                <button
+                  className="kin-pause"
+                  aria-label={paused ? "Resume motion" : "Pause motion"}
+                  onClick={() => {
+                    pose.current.paused = !paused;
+                    setPaused(!paused);
+                    scene.current?.request();
+                  }}
+                >
+                  {paused ? <Play size={15} /> : <Pause size={15} />}
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div className="kin-story" inert={!simple && intro}>
+            <p className="kin-brow">
+              <i />
+              How it works <span>/</span> 0{chapter + 1} of 04
+            </p>
+            <div className="kin-tabs" role="group" aria-label="How Here works">
+              {story.map(({ name }, i) => (
+                <button
+                  key={name}
+                  aria-pressed={chapter === i}
+                  onClick={() => select(i)}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            <div className="kin-text" key={chapter}>
+              <h2>{current.title}</h2>
+              <p>{current.copy}</p>
+              <code>{current.hint}</code>
+              <Link href={current.url}>
+                {current.action}
+                <ArrowUpRight size={17} />
+              </Link>
+            </div>
+            <a href="#read" className="kin-skip">
+              Go to the two views <ArrowDown size={14} />
+            </a>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

@@ -1,0 +1,807 @@
+/* One native scroll timeline, shared by the scene, typography and chapter rail. */
+body:has(.kin) {
+  --page-width: min(89vw, 1480px);
+  --bg: #f7f8f4;
+  background: var(--bg);
+}
+body:has(.kin) .nav-wrap {
+  position: fixed;
+  top: 23px;
+  margin: 0;
+}
+body:has(.kin) .nav {
+  width: var(--page-width);
+  border: none;
+  background: none;
+  box-shadow: none;
+  padding: 0;
+  backdrop-filter: none;
+  transition:
+    background 0.35s,
+    width 0.5s,
+    padding 0.5s,
+    box-shadow 0.4s;
+}
+body:has(.kin) .nav.is-scrolled {
+  width: min(1000px, 93vw);
+  background: #ffffffed;
+  padding: 6px 7px 6px 21px;
+  box-shadow: 0 5px 26px #16291b12;
+  backdrop-filter: blur(20px);
+  border-radius: 32px;
+}
+body:has(.kin) .wordmark {
+  font-size: 36px;
+  letter-spacing: -0.085em;
+}
+body:has(.kin) .nav .nav-cta {
+  border-radius: 40px;
+  padding: 12px 21px;
+  font-size: 13px;
+}
+body:has(.kin) .nav-links {
+  gap: 16px;
+}
+body:has(.kin) .nav-links a {
+  color: #1a261f;
+  font-size: 14px;
+}
+body:has(.kin) .scroll-progress-track {
+  height: 2px;
+}
+.kin {
+  --mix: 0;
+  --depart: 0;
+  --arrive: 0;
+  --arc: 0;
+  --read: 0;
+  height: 535svh;
+  position: relative;
+  isolation: isolate;
+}
+.kin-pin {
+  height: 100svh;
+  position: sticky;
+  top: 0;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse 46% 67% at 78% 50%, #c8f4df77, transparent 76%),
+    linear-gradient(116deg, #fafaf7 18%, #f2f4ee 92%);
+}
+.kin-pin::before,
+.kin-pin::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.kin-pin::before {
+  background: radial-gradient(
+    ellipse at 26% 54%,
+    #154333,
+    #0b1814 45%,
+    #090e0d 85%
+  );
+  opacity: var(--mix);
+}
+.kin-pin::after {
+  background: radial-gradient(#285f4647 0.74px, transparent 1px) 0 0/20px 20px;
+  mask-image: radial-gradient(ellipse 49% 55% at 78% 53%, #0006, transparent);
+}
+.kin-frame {
+  position: relative;
+  width: var(--page-width);
+  height: 100%;
+  margin: auto;
+  z-index: 1;
+}
+.kin-copy {
+  position: absolute;
+  top: 49%;
+  left: 0;
+  z-index: 3;
+  width: max-content;
+  opacity: calc(1 - var(--depart));
+  transform: translate3d(
+    calc(-9vw * var(--depart)),
+    calc(-50% - 6vh * var(--depart)),
+    0
+  );
+  pointer-events: none;
+}
+.kin-copy a {
+  pointer-events: auto;
+}
+.kin [inert],
+.kin [inert] * {
+  pointer-events: none;
+}
+.kin-brow {
+  font: 500 clamp(10px, 0.79vw, 13px)/1.4 var(--font-mono);
+  display: flex;
+  align-items: center;
+  text-transform: uppercase;
+  letter-spacing: 0.112em;
+  gap: 12px;
+  color: #3b5347;
+}
+.kin-brow i {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  background: #10ae73;
+  box-shadow: 0 0 0 4px #15c98b21;
+}
+.kin h1 {
+  font-size: min(5.33vw, 89px);
+  font-weight: 600;
+  word-spacing: 0.074em;
+  letter-spacing: -0.065em;
+  line-height: 1.06;
+  margin: clamp(22px, 3.6svh, 44px) 0 0 -0.055em;
+  color: #101713;
+}
+.kin h1 em {
+  font: italic 400 1.2em/0.88 var(--font-serif);
+  color: #08734f;
+  letter-spacing: -0.045em;
+  padding-right: 0.08em;
+}
+.kin-lead {
+  font-size: clamp(16px, 1.47vw, 25px);
+  letter-spacing: -0.031em;
+  line-height: 1.52;
+  color: #535e58;
+  margin-top: clamp(18px, 3.2svh, 35px);
+}
+.kin-actions,
+.kin-actions a,
+.kin-foot,
+.kin-ctrl,
+.kin-hint,
+.kin-scroll,
+.kin-story a {
+  display: flex;
+  align-items: center;
+}
+.kin-actions {
+  gap: 12px;
+  margin-top: clamp(26px, 4.5svh, 52px);
+}
+.kin-actions a {
+  border-radius: 100px;
+  gap: 18px;
+  font-size: clamp(13px, 1vw, 16px);
+  font-weight: 600;
+  padding: 0 clamp(19px, 1.72vw, 31px);
+  min-height: clamp(49px, 3.95vw, 64px);
+  letter-spacing: -0.018em;
+  transition:
+    box-shadow 0.24s,
+    transform 0.24s,
+    background 0.24s;
+}
+.kin-actions a:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 22px #032d1e17;
+}
+.kin-actions a:active,
+.kin-foot button:active {
+  transform: scale(0.95);
+}
+.kin-actions a svg,
+.kin-story a svg {
+  transition: transform 0.32s;
+}
+.kin-actions a:hover svg,
+.kin-story a:hover svg {
+  transform: translate(3px, -2px);
+}
+.kin-primary {
+  background: #111714;
+  color: white;
+  box-shadow:
+    inset 0 1px 2px #ffffff32,
+    0 3px 6px #0001;
+}
+.kin-primary:hover {
+  background: #07593d;
+}
+.kin-demo {
+  border: 1px solid #152d2133;
+  background: #ffffff50;
+}
+.kin-demo:hover {
+  background: white;
+}
+.kin-object {
+  position: absolute;
+  width: min(58vw, 87svh, 936px);
+  aspect-ratio: 1;
+  left: calc(76% - 52% * var(--mix));
+  top: 49%;
+  transform: translate(-50%, -50%) scale(calc(1 + 0.28 * var(--arc)));
+  z-index: 2;
+}
+.kin-object canvas,
+.kin-orbits,
+.kin-placeholder {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.kin-object canvas {
+  cursor: grab;
+  touch-action: pan-y;
+  border-radius: 50%;
+}
+.kin-object canvas:active {
+  cursor: grabbing;
+}
+.kin-object[data-ready="false"] canvas {
+  visibility: hidden;
+}
+.kin-placeholder {
+  object-fit: cover;
+  mask-image: radial-gradient(closest-side, #000 48%, transparent 96%);
+  transition: transform 0.7s;
+}
+.kin-orbits {
+  pointer-events: none;
+  stroke: #327459;
+  stroke-width: 0.6;
+  stroke-opacity: 0.25;
+  overflow: visible;
+  transform: rotate(calc(var(--mix) * 88deg));
+  opacity: calc(1 - var(--mix) * 0.42);
+}
+.kin-orbits circle {
+  fill: #398368;
+  stroke: white;
+  stroke-width: 2;
+}
+.kin-shadow {
+  position: absolute;
+  width: 67%;
+  height: 10%;
+  left: 16%;
+  bottom: 7%;
+  background: radial-gradient(
+    ellipse closest-side,
+    #142c2450,
+    #14362317 50%,
+    transparent
+  );
+  filter: blur(7px);
+  transform: rotate(-4deg);
+  animation: kin-breathe 6s ease-in-out infinite alternate;
+}
+.kin-object[data-still="true"] .kin-shadow {
+  animation-play-state: paused;
+}
+.kin-foot {
+  position: absolute;
+  bottom: 5.2%;
+  left: 0;
+  right: 0;
+  z-index: 4;
+  justify-content: space-between;
+  opacity: calc(1 - var(--depart));
+}
+.kin-foot button,
+.kin-scroll span {
+  transition:
+    transform 0.25s,
+    background 0.25s;
+}
+.kin-scroll,
+.kin-hint {
+  gap: 11px;
+  font-size: 13px;
+  color: #46534d;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.kin-ctrl {
+  gap: 12px;
+}
+.kin-ctrl button,
+.kin-scroll span {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 42px;
+  height: 42px;
+  border: 1px solid #142c2429;
+  background: #ffffff42;
+}
+.kin-ctrl button:hover,
+.kin-scroll:hover span {
+  background: white;
+  transform: translateY(-2px);
+}
+.kin-scroll:hover span {
+  transform: translateY(3px);
+}
+.kin-ctrl output {
+  font: 12px var(--font-mono);
+  width: 64px;
+  text-align: center;
+}
+.kin-ctrl output span {
+  color: #6d766e;
+}
+.kin-hint {
+  margin-right: 17px;
+}
+.kin-story {
+  position: absolute;
+  left: 55%;
+  top: 52%;
+  width: 43%;
+  z-index: 3;
+  color: #f2fbf7;
+  opacity: var(--arrive);
+  transform: translate(calc((1 - var(--arrive)) * 8vw), -50%);
+}
+.kin-story .kin-brow {
+  color: #a6e5c9;
+}
+.kin-story .kin-brow span {
+  color: #719884;
+}
+.kin-tabs {
+  display: flex;
+  margin: 30px 0 36px;
+  position: relative;
+}
+.kin-tabs::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  height: 2px;
+  width: 100%;
+  transform-origin: left;
+  transform: scaleX(var(--read));
+  background: #65e4ac;
+}
+.kin-tabs button {
+  flex: 1;
+  text-align: left;
+  padding: 10px 0 16px;
+  color: #a0b3a9;
+  border-bottom: 1px solid #ffffff38;
+  transition: color 0.2s;
+  font-size: clamp(13px, 1.1vw, 17px);
+}
+.kin-tabs button[aria-pressed="true"],
+.kin-tabs button:hover {
+  color: #91f6cc;
+}
+.kin-text {
+  min-height: clamp(305px, 24vw, 380px);
+  animation: kin-enter 0.48s cubic-bezier(0.2, 0.75, 0.26, 1) both;
+}
+.kin-text h2 {
+  font-size: clamp(38px, 4.3vw, 74px);
+  word-spacing: 0.04em;
+  letter-spacing: -0.063em;
+  line-height: 1.04;
+  max-width: 12em;
+}
+.kin-text p {
+  font-size: clamp(15px, 1.2vw, 20px);
+  line-height: 1.6;
+  margin: 20px 0;
+  max-width: 31em;
+  color: #bfccc6;
+}
+.kin-text code {
+  font-size: clamp(11px, 0.93vw, 15px);
+  color: #99eac6;
+}
+.kin-story a {
+  width: max-content;
+  gap: 10px;
+}
+.kin-text a {
+  margin-top: 26px;
+  border-bottom: 1px solid #ffffff4d;
+  padding-bottom: 5px;
+  font-size: 15px;
+}
+.kin-skip {
+  font-size: 13px;
+  color: #b5c9bf;
+  margin-top: 20px;
+}
+#read {
+  scroll-margin-top: 12px;
+  perspective: 1400px;
+}
+#read .reading-pane-animate {
+  animation: kin-turn 0.6s cubic-bezier(0.19, 0.8, 0.25, 1) both;
+}
+#read:has([data-mode="agent"]) .reading-pane-animate {
+  --flip: -1;
+}
+#read .reading-preview {
+  perspective: 1200px;
+}
+body:has(.kin) .section-heading h2,
+#read h2 {
+  letter-spacing: -0.062em;
+  font-size: clamp(38px, 4vw, 62px);
+}
+@keyframes kin-turn {
+  from {
+    opacity: 0.1;
+    transform: translate3d(0, 12px, -95px) rotateY(calc(64deg * var(--flip, 1)));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes kin-enter {
+  from {
+    opacity: 0;
+    translate: 0 23px;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    filter: none;
+  }
+}
+@keyframes kin-breathe {
+  to {
+    opacity: 0.6;
+    scale: 0.88 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kin-copy > * {
+    animation: kin-enter 0.75s cubic-bezier(0.21, 0.8, 0.22, 1) backwards;
+  }
+  .kin-copy h1 {
+    animation-delay: 0.065s;
+  }
+  .kin-copy .kin-lead {
+    animation-delay: 0.13s;
+  }
+  .kin-actions {
+    animation-delay: 0.19s;
+  }
+}
+@media (max-width: 1020px) {
+  body:has(.kin) .nav-links {
+    gap: 0;
+  }
+  .kin-actions a {
+    font-size: 13px;
+    gap: 10px;
+    padding-inline: 16px;
+  }
+  .kin-object {
+    width: 52vw;
+  }
+  .kin-story {
+    left: 53%;
+    width: 47%;
+  }
+  .kin-text {
+    min-height: 320px;
+  }
+}
+@media (max-width: 760px),
+  (max-height: 610px),
+  (prefers-reduced-motion: reduce) {
+  .kin {
+    height: auto;
+  }
+  .kin-pin {
+    height: auto;
+    position: relative;
+  }
+  .kin-frame {
+    height: auto;
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-template-rows: max(610px, 100svh) auto;
+  }
+  .kin-story {
+    position: relative;
+    grid-row: 2;
+    left: auto;
+    top: auto;
+    width: 100%;
+    opacity: 1;
+    transform: none;
+    background: #0b1814;
+    padding: 72px 6%;
+    border-radius: 28px;
+  }
+  .kin-text {
+    min-height: 0;
+    max-width: 540px;
+  }
+  .kin-story .kin-skip {
+    display: none;
+  }
+  .kin-tabs::after {
+    display: none;
+  }
+  .kin-tabs button[aria-pressed="true"] {
+    border-color: #71edb4;
+  }
+  .kin-copy,
+  .kin-object {
+    top: max(300px, 49svh);
+  }
+  .kin-foot {
+    bottom: auto;
+    top: max(532px, 88svh);
+  }
+  .kin-object {
+    width: min(53vw, 86svh);
+  }
+}
+@media (max-width: 760px) {
+  body:has(.kin) .nav-wrap {
+    top: 15px;
+  }
+  body:has(.kin) .wordmark {
+    font-size: 30px;
+  }
+  body:has(.kin) .nav .nav-cta {
+    font-size: 12px;
+    padding: 10px 16px;
+    min-height: 39px;
+  }
+  body:has(.kin) .nav-links a {
+    font-size: 12px;
+    padding: 6px 7px;
+  }
+  .kin-pin {
+    background:
+      radial-gradient(ellipse 75% 29% at 50% 38%, #d6f2e6, transparent), #f8f9f5;
+  }
+  .kin-frame {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .kin-copy {
+    position: relative;
+    transform: none;
+    top: auto;
+    margin-top: clamp(104px, 14svh, 150px);
+    width: 100%;
+    text-align: center;
+  }
+  .kin-brow {
+    font-size: 10px;
+    letter-spacing: 0.07em;
+    justify-content: center;
+  }
+  .kin h1 {
+    font-size: min(9.27vw, 66px);
+    margin-top: 20px;
+    letter-spacing: -0.061em;
+  }
+  .kin-lead {
+    font-size: clamp(14px, 3.65vw, 19px);
+    margin-top: 17px;
+  }
+  .kin-actions {
+    justify-content: center;
+    gap: 8px;
+    margin-top: 23px;
+  }
+  .kin-actions a {
+    font-size: 12px;
+    min-height: 44px;
+    padding: 0 14px;
+    gap: 8px;
+  }
+  .kin-actions a svg {
+    width: 15px;
+  }
+  .kin-object {
+    position: relative;
+    top: auto;
+    left: auto;
+    transform: none;
+    width: min(98vw, 56svh, 555px);
+    margin: 0;
+    align-self: center;
+    flex-shrink: 0;
+  }
+  .kin-foot {
+    position: relative;
+    left: auto;
+    top: auto;
+    bottom: auto;
+    width: 100%;
+    margin: -12px auto 32px;
+    justify-content: center;
+  }
+  .kin-scroll {
+    display: none;
+  }
+  .kin-ctrl {
+    gap: 10px;
+  }
+  .kin-ctrl button {
+    width: 40px;
+    height: 40px;
+  }
+  .kin-hint {
+    font-size: 12px;
+    gap: 6px;
+    margin: 0 5px 0 0;
+  }
+  .kin-story {
+    padding: 54px 7vw;
+    width: 100vw;
+    border-radius: 0;
+  }
+  .kin-story .kin-brow {
+    justify-content: flex-start;
+  }
+  .kin-tabs {
+    margin: 18px 0 30px;
+  }
+  .kin-text h2 {
+    font-size: 38px;
+  }
+  .kin-text {
+    min-height: 270px;
+  }
+}
+@media (max-width: 480px) {
+  body:has(.kin) .nav-links {
+    display: none;
+  }
+  .kin-actions a {
+    padding: 0 12px;
+    gap: 5px;
+  }
+}
+@media (max-width: 365px) {
+  .kin-actions a {
+    font-size: 11px;
+    padding: 0 9px;
+  }
+  .kin-hint {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(.kin) {
+    scroll-behavior: auto;
+  }
+  .kin *,
+  #read .reading-pane-animate {
+    animation: none !important;
+    transition: none !important;
+  }
+  .kin-pause {
+    display: none !important;
+  }
+}
+
+.kin-wave {
+  position: fixed;
+  pointer-events: none;
+  z-index: 100;
+  width: 98px;
+  height: 98px;
+  margin: -49px;
+  border-radius: 50%;
+  border: 1.5px solid #0eab78;
+  box-shadow:
+    0 0 0 9px #24d79b26,
+    inset 0 0 18px #66ffbe66;
+}
+@media (min-width: 481px) {
+  .nav .kin-menu {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  .kin-menu .nav-mobile-sheet {
+    right: -92px;
+  }
+  .nav .kin-menu summary {
+    background: transparent;
+    border: none;
+    font-size: 12px;
+  }
+}
+@media (min-width: 761px) and (max-aspect-ratio: 9/10) and (prefers-reduced-motion: no-preference) {
+  .kin-copy {
+    top: 29%;
+    left: 0;
+    text-align: center;
+    width: 100%;
+  }
+  .kin h1 {
+    font-size: min(8.35vw, 6.66svh);
+    margin-top: 2.1svh;
+  }
+  .kin-lead {
+    margin-top: 2.3svh;
+    font-size: 19px;
+  }
+  .kin-actions {
+    margin-top: 2.5svh;
+    justify-content: center;
+  }
+  .kin-copy .kin-brow {
+    justify-content: center;
+  }
+  .kin-object {
+    width: min(78vw, 52svh);
+    left: 50%;
+    top: calc(68% - var(--mix) * 39%);
+  }
+  .kin-story {
+    left: 14%;
+    width: 72%;
+    top: 72%;
+  }
+  .kin-text {
+    min-height: 260px;
+  }
+}
+@keyframes kin-fan {
+  from {
+    rotate: var(--bend, 0deg);
+    translate: 0 55px;
+    scale: 0.89;
+  }
+  to {
+    rotate: 0deg;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+@keyframes kin-portal {
+  from {
+    clip-path: inset(0 18% 0 18% round 150px);
+    scale: 0.92;
+  }
+  to {
+    clip-path: inset(0 round 26px);
+    scale: 1;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) and (min-width: 981px) {
+    .layer-grid > :first-child,
+    .traj-grid > :first-child {
+      --bend: -7deg;
+    }
+    .layer-grid > :last-child,
+    .traj-grid > :last-child {
+      --bend: 7deg;
+    }
+    .layer-grid > .here-reveal,
+    .traj-grid > .here-reveal {
+      animation: kin-fan linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 90%;
+    }
+    .closing-banner {
+      animation: kin-portal linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+}
