@@ -7,7 +7,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 const base = process.argv[2] || JSON.parse(await readFile(".data/mcp-test-runtime.json", "utf8")).origin;
-assert.ok(/^http:\/\/127\.0\.0\.1:\d+$/.test(base) || base === "https://ai-badge.vercel.app", "Only this project's local test or production origin is allowed");
+assert.ok(/^http:\/\/127\.0\.0\.1:\d+$/.test(base) || ["https://ai-badge.vercel.app", "https://heyhere.vercel.app"].includes(base), "Only this project's local test or production origin is allowed");
 const get = async path => {
   const r = await fetch(base + path, { signal: AbortSignal.timeout(30000) });
   assert.equal(r.status, 200, path);

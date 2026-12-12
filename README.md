@@ -4,7 +4,7 @@
 
 前端继续开发请先看 [个人名片页交接说明](docs/FRONTEND-HANDOFF.md)：设计方向、源码入口、本地启动及 Agent/隐私回归要求。
 
-正式站：[ai-badge.vercel.app](https://ai-badge.vercel.app)。2026-12-06 已接入独立 Prisma Postgres 和 GitHub 公开资料登录，完成生产 OAuth 与 Codex CLI 公网 MCP 点亮验收。朋友可从首页登录，在 [`/verify`](https://ai-badge.vercel.app/verify) 生成验证码，验证后分享自己的 `/u/用户名` 名片。接入地址为 `https://ai-badge.vercel.app/api/mcp`。
+正式站：[heyhere.vercel.app](https://heyhere.vercel.app)。2026-12-06 已接入独立 Prisma Postgres 和 GitHub 公开资料登录，完成生产 OAuth 与 Codex CLI 公网 MCP 点亮验收。朋友可从首页登录，在 [`/verify`](https://heyhere.vercel.app/verify) 生成验证码，验证后分享自己的 `/u/用户名` 名片。接入地址为 `https://heyhere.vercel.app/api/mcp`。
 
 真实客户端目前实测 Codex；其余客户端和 X 等平台授权的验收状态见 [发布记录](docs/MCP-RELEASE.md)。MCP 记录一次连接，不证明官方客户端身份、订阅或使用时长。
 
@@ -22,7 +22,7 @@
 
 公开客户端优先使用 `/api/v1` 和 `/api/v1/u/用户名/agent.json`；旧 `/api/u` 链接继续兼容。生产数据库执行每 IP 每分钟 240 次共享读取额度，响应提供剩余额度和重试时间。支持 WebMCP 的浏览器可直接调用页面上的只读工具；普通浏览器仍可使用原页面。可安装的 [使用 Skill](skills/use-ai-badge/SKILL.md) 与 [MCP 配置](skills/use-ai-badge/mcp.json) 均可审查。实现边界与验收见 [可靠读取记录](docs/AGENT-RELIABILITY.md)。
 
-首次接入请看 [可运行的只读调用示例](https://ai-badge.vercel.app/docs/first-call.md)、[完整 MCP 参数与返回 Schema](https://ai-badge.vercel.app/docs/mcp-tools.json) 和 [合成返回示例](https://ai-badge.vercel.app/docs/examples.json)。公开读取不需要验证码，`verify` 只用于用户明确请求的徽章验证。目录发布使用根目录 `server.json` 与域名控制验证，维护流程见 [MCP Registry 发布说明](docs/MCP-REGISTRY.md)。
+首次接入请看 [可运行的只读调用示例](https://heyhere.vercel.app/docs/first-call.md)、[完整 MCP 参数与返回 Schema](https://heyhere.vercel.app/docs/mcp-tools.json) 和 [合成返回示例](https://heyhere.vercel.app/docs/examples.json)。公开读取不需要验证码，`verify` 只用于用户明确请求的徽章验证。目录发布使用根目录 `server.json` 与域名控制验证，维护流程见 [MCP Registry 发布说明](docs/MCP-REGISTRY.md)。
 
 ## 无数据库的体验模式
 
@@ -277,10 +277,10 @@ url = "http://localhost:3000/api/mcp"
 
 AI Badge profiles share AI tool connections and reusable Agent Skills. Public reads require no login; authors control visibility and Agent access.
 
-- [REST API documentation](https://ai-badge.vercel.app/docs/api): endpoints, parameters, complete response examples and errors.
-- [MCP Server documentation](https://ai-badge.vercel.app/docs/mcp): configuration, handshake, read-tool input/output schemas and actual results.
-- [First call](https://ai-badge.vercel.app/docs/first-call): retrieve a synthetic Skill and check its SHA-256 using curl or Node.js, without an SDK.
-- [Machine-readable documentation index](https://ai-badge.vercel.app/llms.txt) and [OpenAPI](https://ai-badge.vercel.app/openapi.json).
+- [REST API documentation](https://heyhere.vercel.app/docs/api): endpoints, parameters, complete response examples and errors.
+- [MCP Server documentation](https://heyhere.vercel.app/docs/mcp): configuration, handshake, read-tool input/output schemas and actual results.
+- [First call](https://heyhere.vercel.app/docs/first-call): retrieve a synthetic Skill and check its SHA-256 using curl or Node.js, without an SDK.
+- [Machine-readable documentation index](https://heyhere.vercel.app/llms.txt) and [OpenAPI](https://heyhere.vercel.app/openapi.json).
 
 ## 0.6.0 开发分支：按需求发现、服务和证据
 

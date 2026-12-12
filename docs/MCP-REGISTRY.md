@@ -1,6 +1,8 @@
 # MCP Registry release procedure
 
-Registry name: `app.vercel.ai-badge/mcp`. Remote endpoint: `https://ai-badge.vercel.app/api/mcp`.
+Registry name: `app.vercel.ai-badge/mcp`. Compatibility endpoint: `https://ai-badge.vercel.app/api/mcp`.
+
+Primary site: `https://heyhere.vercel.app`; new clients may use `https://heyhere.vercel.app/api/mcp`. The existing registry namespace, proof route and registered endpoint stay available on the old domain. A domain change does not require users to reinstall or reconfigure their existing MCP client.
 
 This is a remote-only listing. `server.json` uses the official Registry schema; it is distinct from the MCP server-card schema. The Registry is a metadata directory, not a certification that author tools are safe or functional.
 

@@ -196,7 +196,7 @@ export async function handleMcpJsonRpcMessage(
   }
   if (msg.method === "resources/read") {
     const uri = msg.params?.uri;
-    const base = context.baseUrl || "https://ai-badge.vercel.app";
+    const base = context.baseUrl || "https://heyhere.vercel.app";
     try {
       if (uri === "aibadge://docs/quickstart") return { response: { jsonrpc: "2.0", id: msg.id ?? null, result: { contents: [{ uri, mimeType: "text/markdown", text: agentDocs(base) }] } } };
       const match = typeof uri === "string" ? /^aibadge:\/\/users\/([a-zA-Z0-9_-]{1,80})\/tools(?:\/([a-fA-F0-9-]{36}))?$/.exec(uri) : null;
@@ -226,7 +226,7 @@ export async function handleMcpJsonRpcMessage(
     };
 
     if (MCP_READ_TOOL_DEFINITIONS.some(tool => tool.name === rawParams.name)) {
-      return { response: { jsonrpc: "2.0", id: msg.id ?? null, result: await callAgentReadTool(rawParams.name!, rawParams.arguments, context.baseUrl || "https://ai-badge.vercel.app", context.request) } };
+      return { response: { jsonrpc: "2.0", id: msg.id ?? null, result: await callAgentReadTool(rawParams.name!, rawParams.arguments, context.baseUrl || "https://heyhere.vercel.app", context.request) } };
     }
     if (rawParams.name !== "verify") {
       return {

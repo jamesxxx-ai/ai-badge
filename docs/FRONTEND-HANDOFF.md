@@ -14,9 +14,13 @@ Here：**Your personal home in the agent era.** 首页标题分两行：**Agents
 - 界面、校验信息、内置示例和开发者文档为英文；不改写真实用户提交的内容。
 - 账号连接、MCP 握手、静态检查、自述、运行测试始终分别标注。匿名 reader-days 不称为认证 Agent 数。
 
+## 域名切换
+
+主域名为 `heyhere.vercel.app`。保留 `ai-badge.vercel.app`：旧网页和 OAuth start 入口 307 跳至新站；Markdown、REST、MCP、原回调与注册证明继续直接响应。仅当 `NEXT_PUBLIC_APP_URL` 设为新域名时启用跳转，生产回滚可恢复该变量。会话 cookie 不跨域，已有用户首次进入新站需要重新登录。GitHub OAuth App 保留两个精确回调，不启用通配符；`MCP_ALLOWED_ORIGINS` 保留旧来源。
+
 ## 入口
 
-- 正式站：https://ai-badge.vercel.app/
+- 正式站：https://heyhere.vercel.app/
 - 合成个人页：`/u/alexchen`（人物、作品、服务和活动为示例，不接受真实委托）
 - Agent 简明入口：`/for-agents`；完整文档：`/docs`
 - 登录：`/login`；真实编辑台：`/dashboard`；无需登录的临时试填：`/try`
@@ -79,9 +83,9 @@ git diff --check
 main 合并触发 Vercel 正式部署。未来改动先交功能分支 PR 和预览，由负责人决定发布。发布后只读验证：
 
 ```bash
-node scripts/check-english-ui.mjs https://ai-badge.vercel.app
-node scripts/check-first-call.mjs https://ai-badge.vercel.app
-node scripts/check-searchable-docs.mjs https://ai-badge.vercel.app
+node scripts/check-english-ui.mjs https://heyhere.vercel.app
+node scripts/check-first-call.mjs https://heyhere.vercel.app
+node scripts/check-searchable-docs.mjs https://heyhere.vercel.app
 ```
 
 本轮浏览器已检查桌面/390px 个人页、复制作品、试填实时更新、本地登录、资料保存、移动编辑台和 Agent 简明入口。自动化结果与最终提交、部署状态见发布 PR。没有把真实 X/YouTube OAuth、真实手机或 Ora 重扫作为本轮已验收能力。
